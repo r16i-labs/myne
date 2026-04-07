@@ -1,0 +1,293 @@
+export interface ContentBlock {
+  type: 'text' | 'thinking' | 'tool_use' | 'tool_result' | 'image'
+  text?: string
+  thinking?: string
+  name?: string
+  id?: string
+  input?: Record<string, unknown>
+  tool_use_id?: string
+  content?: ContentBlock[] | string
+  signature?: string
+  source?: unknown
+}
+
+export interface MessageUsage {
+  input_tokens: number
+  output_tokens: number
+  cache_creation_input_tokens?: number
+  cache_read_input_tokens?: number
+}
+
+export interface MessageData {
+  id?: string
+  type?: string
+  role: 'user' | 'assistant'
+  model?: string
+  content: ContentBlock[] | string
+  usage?: MessageUsage
+  stop_reason?: string
+  stop_sequence?: string | null
+  stop_details?: unknown
+}
+
+export interface SessionEntry {
+  type: 'user' | 'assistant' | 'system' | 'last-prompt' | 'queue-operation'
+  uuid?: string
+  timestamp?: string
+  sessionId?: string
+  parentUuid?: string
+  isSidechain?: boolean
+  message?: MessageData
+  requestId?: string
+  entrypoint?: string
+  cwd?: string
+  gitBranch?: string
+  version?: string
+  userType?: string
+  // queue-operation fields
+  operation?: string
+  content?: string
+}
+
+export interface SessionMeta {
+  id: string
+  projectSlug: string
+  projectPath: string
+  filePath: string
+  startTime: string
+  endTime: string
+  durationMs: number
+  messageCount: number
+  userMessages: number
+  assistantMessages: number
+  inputTokens: number
+  outputTokens: number
+  models: string[]
+  primaryModel: string
+  toolCalls: Record<string, number>
+  totalToolCalls: number
+  entrypoint: string
+  gitBranch: string
+  isSubagent: boolean
+  firstUserMessage: string
+}
+
+export interface ActiveSessionInfo {
+  pid: number
+  sessionId: string
+  cwd: string
+  startedAt: number
+  kind: string
+  entrypoint: string
+}
+
+export interface DayStats {
+  date: string
+  count: number
+  inputTokens: number
+  outputTokens: number
+}
+
+export interface ProjectStats {
+  slug: string
+  displayPath: string
+  sessions: number
+  inputTokens: number
+  outputTokens: number
+  totalToolCalls: number
+  lastActive: string
+}
+
+export interface ToolStats {
+  name: string
+  displayName: string
+  totalCalls: number
+  sessionCount: number
+  projectCount: number
+  isMcp: boolean
+  mcpServer?: string
+  mcpToolName?: string
+  callsByDay: Array<{ date: string; count: number }>
+}
+
+export interface McpServerStats {
+  server: string
+  displayName: string
+  totalCalls: number
+  sessionCount: number
+  tools: ToolStats[]
+}
+
+export interface ToolsData {
+  nativeTools: ToolStats[]
+  mcpServers: McpServerStats[]
+  totalCalls: number
+  totalNativeCalls: number
+  totalMcpCalls: number
+  uniqueNativeTools: number
+  uniqueMcpServers: number
+  topTool: string
+}
+
+export interface OverviewData {
+  totalSessions: number
+  totalProjects: number
+  totalInputTokens: number
+  totalOutputTokens: number
+  totalToolCalls: number
+  activeSessions: ActiveSessionInfo[]
+  dailyStats: DayStats[]
+  topProjects: ProjectStats[]
+  toolUsage: Array<{ name: string; count: number }>
+  modelBreakdown: Array<{ model: string; sessions: number; outputTokens: number }>
+  recentSessions: SessionMeta[]
+}
+
+export interface SessionDetail {
+  meta: SessionMeta
+  entries: SessionEntry[]
+}
+
+export interface AnalyticsData {
+  dailyStats: DayStats[]
+  toolUsage: Array<{ name: string; count: number }>
+  modelBreakdown: Array<{ model: string; sessions: number; outputTokens: number }>
+  topProjects: ProjectStats[]
+  hourlyActivity: Array<{ hour: number; count: number }>
+  entrypointBreakdown: Array<{ name: string; count: number }>
+}
+
+// ── Codex types ───────────────────────────────────────────────────────────────
+
+export interface CodexSession {
+  id: string
+  createdAt: number
+  updatedAt: number
+  cwd: string
+  projectName: string
+  title: string
+  model: string
+  tokensUsed: number
+  firstUserMessage: string
+  gitBranch: string | null
+  gitOriginUrl: string | null
+  approvalMode: string
+  archived: boolean
+  durationMs: number
+}
+
+export interface CodexDayStats {
+  date: string
+  sessions: number
+  tokens: number
+}
+
+export interface CodexProjectStats {
+  cwd: string
+  projectName: string
+  sessions: number
+  totalTokens: number
+  lastActive: number
+  models: string[]
+}
+
+export interface CodexOverviewData {
+  totalSessions: number
+  totalTokens: number
+  totalProjects: number
+  avgTokensPerSession: number
+  recentSessions: CodexSession[]
+  topProjects: CodexProjectStats[]
+  dailyStats: CodexDayStats[]
+  modelBreakdown: Array<{ model: string; count: number }>
+}
+
+export interface CodexAnalyticsData {
+  dailyStats: CodexDayStats[]
+  modelBreakdown: Array<{ model: string; count: number }>
+  topProjects: CodexProjectStats[]
+  hourlyActivity: Array<{ hour: number; count: number }>
+  toolStats: Array<{ name: string; totalCalls: number; sessionCount: number; isMcp: boolean }>
+}
+
+export interface CodexToolStat {
+  name: string
+  totalCalls: number
+  sessionCount: number
+  isMcp: boolean
+}
+
+export interface CodexToolsData {
+  tools: CodexToolStat[]
+  totalCalls: number
+  totalNativeCalls: number
+  totalMcpCalls: number
+  totalTools: number
+  topTool: string
+}
+
+export interface ShellCommandPattern {
+  baseCmd: string
+  subCmd: string | null
+  category: string
+  toolName: string   // e.g. 'Bash' | 'exec_command' | 'shell' | 'shell_command'
+  count: number
+  sessionCount: number
+  exampleArgs: string
+}
+
+export interface ShellCommandCategory {
+  name: string
+  count: number
+  commands: number
+}
+
+export interface ShellCommandsData {
+  totalCommands: number
+  uniqueBaseCommands: number
+  categories: ShellCommandCategory[]
+  patterns: ShellCommandPattern[]
+  toolBreakdown: Array<{ tool: string; count: number }>
+}
+
+// Legacy aliases kept for backward compat
+export type CodexCommandPattern = ShellCommandPattern
+export type CodexCommandCategory = ShellCommandCategory
+export type CodexCommandsData = ShellCommandsData
+
+export type CodexEntryType = 'user' | 'assistant' | 'tool_call' | 'tool_result'
+
+export interface CodexConversationEntry {
+  type: CodexEntryType
+  timestamp?: string
+  text?: string
+  toolName?: string
+  toolArgs?: Record<string, unknown>
+  toolOutput?: string
+  callId?: string
+}
+
+export interface CodexSessionDetail {
+  meta: {
+    id: string
+    title: string
+    cwd: string
+    projectName: string
+    model: string
+    reasoningEffort: string | null
+    tokensUsed: number
+    createdAt: number
+    updatedAt: number
+    durationMs: number
+    source: string
+    approvalMode: string
+    cliVersion: string
+    gitBranch: string | null
+    gitOriginUrl: string | null
+  }
+  toolCallCounts: Record<string, number>
+  messageCount: number
+  userMessages: number
+  totalToolCalls: number
+  entries: CodexConversationEntry[]
+}
