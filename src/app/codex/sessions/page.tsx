@@ -106,8 +106,8 @@ export default function CodexSessionsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800">
-                  {['Project', 'First message', 'When', 'Model', 'Tokens', 'Duration'].map(h => (
-                    <th key={h} className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  {['Project', 'First message', 'When', 'Model', 'Turns', 'Compactions', 'Tokens', 'Duration'].map(h => (
+                    <th key={h} className={`py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider ${['Turns', 'Compactions', 'Tokens', 'Duration'].includes(h) ? 'text-right' : 'text-left'}`}>
                       {h}
                     </th>
                   ))}
@@ -147,6 +147,14 @@ export default function CodexSessionsPage() {
                       <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">
                         {session.model}
                       </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-400 tabular-nums text-right">
+                      {session.userTurns}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums text-right text-slate-400">
+                      {session.compactions > 0 ? session.compactions : (
+                        <span className="text-slate-700">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-slate-400 tabular-nums text-right">
                       {formatNumber(session.tokensUsed)}

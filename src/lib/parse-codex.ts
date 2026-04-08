@@ -50,7 +50,29 @@ interface ThreadRow {
   archived: number
 }
 
+function scanRolloutStats(rolloutPath: string | null): { userTurns: number; compactions: number } {
+  if (!rolloutPath) return { userTurns: 0, compactions: 0 }
+  let userTurns = 0
+  let compactions = 0
+  try {
+    const raw = fs.readFileSync(rolloutPath, 'utf-8')
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue
+      const e = JSON.parse(line) as { type: string; payload?: Record<string, unknown> }
+      if (e.type === 'compacted') {
+        compactions++
+      } else if (e.type === 'event_msg' && (e.payload as Record<string, unknown>)?.type === 'user_message') {
+        userTurns++
+      }
+    }
+  } catch {
+    // unreadable file
+  }
+  return { userTurns, compactions }
+}
+
 function rowToSession(row: ThreadRow): CodexSession {
+  const { userTurns, compactions } = scanRolloutStats(row.rollout_path)
   return {
     id: row.id,
     createdAt: row.created_at,
@@ -66,6 +88,8 @@ function rowToSession(row: ThreadRow): CodexSession {
     approvalMode: row.approval_mode,
     archived: row.archived === 1,
     durationMs: (row.updated_at - row.created_at) * 1000,
+    userTurns,
+    compactions,
   }
 }
 
@@ -209,6 +233,8 @@ export function getCodexSessionDetail(id: string): CodexSessionDetail | null {
   const callIdToName: Record<string, string> = {}
   let messageCount = 0
   let userMessages = 0
+  let userTurns = 0
+  let compactions = 0
   let totalToolCalls = 0
 
   try {
@@ -221,6 +247,16 @@ export function getCodexSessionDetail(id: string): CodexSessionDetail | null {
         timestamp?: string
         payload: Record<string, unknown>
       }
+
+      if (event.type === 'compacted') {
+        compactions++
+        continue
+      }
+
+      if (event.type === 'event_msg' && event.payload?.type === 'user_message') {
+        userTurns++
+      }
+
       if (event.type !== 'response_item') continue
       const p = event.payload as Record<string, unknown>
       const ts = event.timestamp
@@ -295,6 +331,8 @@ export function getCodexSessionDetail(id: string): CodexSessionDetail | null {
     toolCallCounts,
     messageCount,
     userMessages,
+    userTurns,
+    compactions,
     totalToolCalls,
     entries,
   }

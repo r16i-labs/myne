@@ -71,13 +71,14 @@ export default async function ClaudeSessionDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-3 mb-8">
+      <div className="grid grid-cols-6 gap-3 mb-8">
         {[
-          { label: 'Messages', value: meta.messageCount },
-          { label: 'User turns', value: meta.userMessages },
+          { label: 'User turns', value: meta.userTurns },
+          { label: 'All messages', value: meta.messageCount },
           { label: 'Tokens in', value: formatNumber(meta.inputTokens) },
           { label: 'Tokens out', value: formatNumber(meta.outputTokens) },
           { label: 'Tool calls', value: meta.totalToolCalls },
+          { label: 'Compactions', value: meta.compactions },
         ].map(stat => (
           <div key={stat.label} className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-3">
             <p className="text-xs text-slate-600 mb-1">{stat.label}</p>

@@ -47,6 +47,10 @@ export interface SessionEntry {
   // queue-operation fields
   operation?: string
   content?: string
+  // compaction fields
+  subtype?: string
+  isCompactSummary?: boolean
+  compactMetadata?: { trigger: string; preTokens: number }
 }
 
 export interface SessionMeta {
@@ -60,6 +64,8 @@ export interface SessionMeta {
   messageCount: number
   userMessages: number
   assistantMessages: number
+  userTurns: number
+  turns: number
   inputTokens: number
   outputTokens: number
   models: string[]
@@ -70,6 +76,8 @@ export interface SessionMeta {
   gitBranch: string
   isSubagent: boolean
   firstUserMessage: string
+  compactions: number
+  compactionPreTokens: number[]
 }
 
 export interface ActiveSessionInfo {
@@ -174,6 +182,8 @@ export interface CodexSession {
   approvalMode: string
   archived: boolean
   durationMs: number
+  userTurns: number
+  compactions: number
 }
 
 export interface CodexDayStats {
@@ -288,6 +298,8 @@ export interface CodexSessionDetail {
   toolCallCounts: Record<string, number>
   messageCount: number
   userMessages: number
+  userTurns: number
+  compactions: number
   totalToolCalls: number
   entries: CodexConversationEntry[]
 }

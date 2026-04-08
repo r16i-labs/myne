@@ -26,7 +26,7 @@ export default async function CodexSessionDetailPage({ params }: Props) {
 
   if (!detail) notFound()
 
-  const { meta, entries, toolCallCounts, messageCount, userMessages, totalToolCalls } = detail
+  const { meta, entries, toolCallCounts, messageCount, userTurns, compactions, totalToolCalls } = detail
 
   return (
     <div className="p-8">
@@ -79,12 +79,13 @@ export default async function CodexSessionDetailPage({ params }: Props) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-5 gap-3 mb-8">
+      <div className="grid grid-cols-6 gap-3 mb-8">
         {[
-          { label: 'Messages', value: messageCount },
-          { label: 'User turns', value: userMessages },
+          { label: 'User turns', value: userTurns },
+          { label: 'All messages', value: messageCount },
           { label: 'Tokens', value: formatNumber(meta.tokensUsed) },
           { label: 'Tool calls', value: totalToolCalls },
+          { label: 'Compactions', value: compactions },
           { label: 'Duration', value: formatDuration(meta.durationMs) },
         ].map(stat => (
           <div key={stat.label} className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-3">

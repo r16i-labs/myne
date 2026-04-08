@@ -43,7 +43,10 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               When
             </th>
             <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
-              Msgs
+              Turns
+            </th>
+            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+              Compactions
             </th>
             <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
               Tokens
@@ -91,7 +94,12 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
                 {formatRelativeTime(session.startTime)}
               </td>
               <td className="py-3 px-4 text-right tabular-nums text-slate-400">
-                {session.messageCount}
+                {session.turns}
+              </td>
+              <td className="py-3 px-4 text-right tabular-nums text-slate-400">
+                {session.compactions > 0 ? session.compactions : (
+                  <span className="text-slate-700">—</span>
+                )}
               </td>
               <td className="py-3 px-4 text-right tabular-nums text-slate-400">
                 {formatNumber(session.inputTokens + session.outputTokens)}

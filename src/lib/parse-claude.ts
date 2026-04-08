@@ -55,6 +55,7 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
   let startTime = ''
   let endTime = ''
   let userMessages = 0
+  let userTurns = 0
   let assistantMessages = 0
   let inputTokens = 0
   let outputTokens = 0
@@ -65,6 +66,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
   let gitBranch = ''
   let firstUserMessage = ''
   let sessionId = ''
+  let compactions = 0
+  const compactionPreTokens: number[] = []
 
   for (const line of lines) {
     let entry: SessionEntry
@@ -84,17 +87,27 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
       endTime = entry.timestamp
     }
 
-    if (entry.type === 'user') {
+    if (entry.type === 'user' && !entry.isCompactSummary) {
       userMessages++
-      if (!firstUserMessage && entry.message?.content) {
-        const content = entry.message.content
-        if (typeof content === 'string') {
-          firstUserMessage = content.slice(0, 150)
-        } else if (Array.isArray(content)) {
-          const textBlock = content.find(b => b.type === 'text')
-          if (textBlock?.text) firstUserMessage = textBlock.text.slice(0, 150)
+      const content = entry.message?.content
+      const hasText = typeof content === 'string'
+        || (Array.isArray(content) && content.some(b => b.type === 'text'))
+      if (hasText) {
+        userTurns++
+        if (!firstUserMessage) {
+          if (typeof content === 'string') {
+            firstUserMessage = content.slice(0, 150)
+          } else if (Array.isArray(content)) {
+            const textBlock = content.find(b => b.type === 'text')
+            if (textBlock?.text) firstUserMessage = textBlock.text.slice(0, 150)
+          }
         }
       }
+    }
+
+    if (entry.type === 'system' && entry.subtype === 'compact_boundary' && entry.compactMetadata) {
+      compactions++
+      compactionPreTokens.push(entry.compactMetadata.preTokens)
     }
 
     if (entry.type === 'assistant' && entry.message) {
@@ -144,6 +157,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
     messageCount: userMessages + assistantMessages,
     userMessages,
     assistantMessages,
+    userTurns,
+    turns: userTurns,
     inputTokens,
     outputTokens,
     models: modelArr,
@@ -154,6 +169,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
     gitBranch,
     isSubagent: filePath.includes(`${path.sep}subagents${path.sep}`),
     firstUserMessage,
+    compactions,
+    compactionPreTokens,
   }
 }
 
