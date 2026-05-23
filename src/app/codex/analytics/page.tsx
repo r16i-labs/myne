@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import type { CodexAnalyticsData } from '@/lib/types'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -67,32 +66,10 @@ function ModelChart({ data }: { data: Array<{ model: string; count: number }> })
 }
 
 export default function CodexAnalyticsPage() {
-  const [data, setData] = useState<CodexAnalyticsData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { codex } = useData()
+  const data = codex.data?.analytics
 
-  useEffect(() => {
-    fetch('/api/codex/analytics')
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json()
-      })
-      .then(json => { if ('dailyStats' in json) setData(json) })
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="p-8 flex items-center justify-center min-h-64">
-        <div className="text-center">
-          <div className="inline-block w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 mt-3">Loading analytics...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!data || !('dailyStats' in data)) return null
+  if (!data) return null
 
   return (
     <div className="p-8">
@@ -101,14 +78,12 @@ export default function CodexAnalyticsPage() {
         <p className="text-sm text-slate-500 mt-0.5">Usage trends and breakdowns — last 60 days</p>
       </div>
 
-      {/* Token usage over time */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6">
         <h2 className="text-sm font-medium text-slate-300 mb-1">Token usage over time</h2>
         <p className="text-xs text-slate-600 mb-4">Total tokens per day</p>
         <TokensChart data={data.dailyStats} />
       </div>
 
-      {/* Tools + Model + Hourly */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <h2 className="text-sm font-medium text-slate-300 mb-4">Tool usage</h2>
@@ -163,7 +138,6 @@ export default function CodexAnalyticsPage() {
         </div>
       </div>
 
-      {/* Projects breakdown */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800">
           <h2 className="text-sm font-medium text-slate-300">Projects breakdown</h2>
@@ -198,7 +172,6 @@ export default function CodexAnalyticsPage() {
         </table>
       </div>
 
-      {/* Tools breakdown */}
       {data.toolStats && data.toolStats.length > 0 && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden mt-6">
           <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">

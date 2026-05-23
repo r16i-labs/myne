@@ -1,10 +1,11 @@
-import { notFound } from 'next/navigation'
+'use client'
+
+import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
-import { getCodexSessionDetail } from '@/lib/parse-codex'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatDateTime, formatDuration } from '@/lib/utils'
 import CodexConversationView from '@/components/CodexConversationView'
-
-export const dynamic = 'force-dynamic'
+import type { CodexSessionDetail } from '@/lib/types'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -20,11 +21,42 @@ function sourceLabel(source: string): string {
   return source
 }
 
-export default async function CodexSessionDetailPage({ params }: Props) {
-  const { id } = await params
-  const detail = getCodexSessionDetail(id)
+export default function CodexSessionDetailPage({ params }: Props) {
+  const { id } = use(params)
+  const { loadCodexSessionDetail } = useData()
+  const [detail, setDetail] = useState<CodexSessionDetail | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  if (!detail) notFound()
+  useEffect(() => {
+    setLoading(true)
+    loadCodexSessionDetail(id).then(d => {
+      setDetail(d)
+      setLoading(false)
+    })
+  }, [id, loadCodexSessionDetail])
+
+  if (loading) {
+    return (
+      <div className="p-8 flex items-center justify-center min-h-64">
+        <div className="text-center">
+          <div className="inline-block w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-slate-500 mt-3">Loading session…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!detail) {
+    return (
+      <div className="p-8">
+        <Link href="/codex/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Sessions
+        </Link>
+        <p className="text-slate-500">Session not found.</p>
+      </div>
+    )
+  }
 
   const { meta, entries, toolCallCounts, messageCount, userTurns, compactions, totalToolCalls } = detail
 
@@ -40,7 +72,6 @@ export default async function CodexSessionDetailPage({ params }: Props) {
         Sessions
       </Link>
 
-      {/* Header */}
       <div className="mb-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
@@ -78,7 +109,6 @@ export default async function CodexSessionDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-6 gap-3 mb-8">
         {[
           { label: 'User turns', value: userTurns },
@@ -95,7 +125,6 @@ export default async function CodexSessionDetailPage({ params }: Props) {
         ))}
       </div>
 
-      {/* Tool usage badges */}
       {Object.keys(toolCallCounts).length > 0 && (
         <div className="mb-6 flex flex-wrap gap-2">
           {Object.entries(toolCallCounts)
@@ -115,7 +144,6 @@ export default async function CodexSessionDetailPage({ params }: Props) {
         </div>
       )}
 
-      {/* Conversation */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
           <h2 className="text-sm font-medium text-slate-400">Conversation</h2>

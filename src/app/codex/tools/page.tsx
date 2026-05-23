@@ -1,15 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import type { CodexToolsData } from '@/lib/types'
+import { useState } from 'react'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Cell,
 } from 'recharts'
 
-const NATIVE_COLOR = '#10b981'   // green — built-in tools
-const MCP_COLOR    = '#8b5cf6'   // purple — dynamic / MCP tools
+const NATIVE_COLOR = '#10b981'
+const MCP_COLOR    = '#8b5cf6'
 
 function toolColor(isMcp: boolean) {
   return isMcp ? MCP_COLOR : NATIVE_COLOR
@@ -23,22 +23,10 @@ function TopToolsChart({ tools }: { tools: ToolEntry[] }) {
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={top} margin={{ top: 4, right: 12, bottom: 44, left: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-        <XAxis
-          dataKey="name"
-          tick={{ fontSize: 10, fill: '#64748b' }}
-          axisLine={false}
-          tickLine={false}
-          angle={-35}
-          textAnchor="end"
-          interval={0}
-        />
-        <YAxis
-          tick={{ fontSize: 11, fill: '#64748b' }}
-          axisLine={false}
-          tickLine={false}
-          width={36}
-          tickFormatter={(v: number) => formatNumber(v)}
-        />
+        <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false}
+          angle={-35} textAnchor="end" interval={0} />
+        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={36}
+          tickFormatter={(v: number) => formatNumber(v)} />
         <Tooltip
           cursor={{ fill: 'rgba(148,163,184,0.05)' }}
           content={({ active, payload }) => {
@@ -66,28 +54,9 @@ function TopToolsChart({ tools }: { tools: ToolEntry[] }) {
 }
 
 export default function CodexToolsPage() {
-  const [data, setData] = useState<CodexToolsData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { codex } = useData()
+  const data = codex.data?.tools
   const [activeTab, setActiveTab] = useState<'all' | 'native' | 'mcp'>('all')
-
-  useEffect(() => {
-    fetch('/api/codex/tools')
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
-      .then(json => { if ('tools' in json) setData(json) })
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="p-8 flex items-center justify-center min-h-64">
-        <div className="text-center">
-          <div className="inline-block w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 mt-3">Loading tools data…</p>
-        </div>
-      </div>
-    )
-  }
 
   if (!data) return null
 
@@ -106,13 +75,12 @@ export default function CodexToolsPage() {
         <p className="text-sm text-slate-500 mt-0.5">Tool call usage across all Codex sessions</p>
       </div>
 
-      {/* Stat cards */}
       <div className="grid grid-cols-4 gap-4 mb-8">
         {[
-          { label: 'Total calls',   value: formatNumber(data.totalCalls),       sub: undefined },
+          { label: 'Total calls',   value: formatNumber(data.totalCalls),       sub: undefined, color: undefined },
           { label: 'Native tools',  value: nativeTools.length,                  sub: `${formatNumber(data.totalNativeCalls)} calls`, color: NATIVE_COLOR },
           { label: 'MCP / dynamic', value: mcpTools.length,                     sub: `${formatNumber(data.totalMcpCalls)} calls`,   color: MCP_COLOR },
-          { label: 'Top tool',      value: data.topTool,                        sub: `${formatNumber(data.tools[0]?.totalCalls ?? 0)} calls` },
+          { label: 'Top tool',      value: data.topTool,                        sub: `${formatNumber(data.tools[0]?.totalCalls ?? 0)} calls`, color: undefined },
         ].map(s => (
           <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-4">
             <div className="flex items-center gap-2 mb-2">
@@ -125,7 +93,6 @@ export default function CodexToolsPage() {
         ))}
       </div>
 
-      {/* Chart */}
       {data.tools.length > 0 && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
           <div className="flex items-center gap-4 mb-4">
@@ -145,7 +112,6 @@ export default function CodexToolsPage() {
         </div>
       )}
 
-      {/* Tab filter + table */}
       <div className="flex gap-1 mb-4 bg-slate-900 border border-slate-800 rounded-lg p-1 w-fit">
         {([
           { id: 'all',    label: `All (${data.tools.length})` },
@@ -156,9 +122,7 @@ export default function CodexToolsPage() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'bg-slate-700 text-slate-100'
-                : 'text-slate-500 hover:text-slate-300'
+              activeTab === tab.id ? 'bg-slate-700 text-slate-100' : 'text-slate-500 hover:text-slate-300'
             }`}
           >
             {tab.label}
@@ -171,12 +135,7 @@ export default function CodexToolsPage() {
           <thead>
             <tr className="border-b border-slate-800">
               {['Tool', 'Type', 'Calls', 'Sessions'].map(h => (
-                <th
-                  key={h}
-                  className={`py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider ${
-                    h === 'Tool' || h === 'Type' ? 'text-left' : 'text-right'
-                  }`}
-                >
+                <th key={h} className={`py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider ${h === 'Tool' || h === 'Type' ? 'text-left' : 'text-right'}`}>
                   {h}
                 </th>
               ))}
@@ -195,33 +154,20 @@ export default function CodexToolsPage() {
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <span
-                      className="text-xs px-2 py-0.5 rounded-full font-medium"
-                      style={{
-                        backgroundColor: `${color}20`,
-                        color,
-                        border: `1px solid ${color}40`,
-                      }}
-                    >
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium"
+                      style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}40` }}>
                       {tool.isMcp ? 'MCP' : 'native'}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-2">
                       <div className="w-32 bg-slate-800 rounded-full h-1.5">
-                        <div
-                          className="h-1.5 rounded-full"
-                          style={{ width: `${pct}%`, backgroundColor: color }}
-                        />
+                        <div className="h-1.5 rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
                       </div>
-                      <span className="text-sm tabular-nums text-slate-300 w-12 text-right">
-                        {formatNumber(tool.totalCalls)}
-                      </span>
+                      <span className="text-sm tabular-nums text-slate-300 w-12 text-right">{formatNumber(tool.totalCalls)}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-sm text-slate-500 tabular-nums text-right">
-                    {tool.sessionCount}
-                  </td>
+                  <td className="py-3 px-4 text-sm text-slate-500 tabular-nums text-right">{tool.sessionCount}</td>
                 </tr>
               )
             })}

@@ -1,33 +1,61 @@
-import { notFound } from 'next/navigation'
-import { getSessionDetail } from '@/lib/parse-claude'
+'use client'
+
+import { useState, useEffect, use } from 'react'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatDateTime, formatDuration, shortModelName, projectDisplayName } from '@/lib/utils'
 import ConversationView from '@/components/ConversationView'
 import Link from 'next/link'
-
-export const dynamic = 'force-dynamic'
+import type { SessionDetail } from '@/lib/types'
 
 interface Props {
   params: Promise<{ id: string }>
 }
 
-export default async function ClaudeSessionDetailPage({ params }: Props) {
-  const { id } = await params
-  const detail = getSessionDetail(id)
+export default function ClaudeSessionDetailPage({ params }: Props) {
+  const { id } = use(params)
+  const { loadClaudeSessionDetail } = useData()
+  const [detail, setDetail] = useState<SessionDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
 
-  if (!detail) notFound()
+  useEffect(() => {
+    setLoading(true)
+    loadClaudeSessionDetail(id).then(d => {
+      if (!d) setNotFound(true)
+      else setDetail(d)
+    }).finally(() => setLoading(false))
+  }, [id, loadClaudeSessionDetail])
+
+  if (loading) {
+    return (
+      <div className="p-8 flex items-center justify-center min-h-64">
+        <div className="text-center">
+          <div className="inline-block w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-slate-500 mt-3">Loading session…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (notFound || !detail) {
+    return (
+      <div className="p-8">
+        <Link href="/claude/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Sessions
+        </Link>
+        <p className="text-slate-500">Session not found.</p>
+      </div>
+    )
+  }
 
   const { meta, entries } = detail
   const totalTokens = meta.inputTokens + meta.outputTokens
 
   return (
     <div className="p-8">
-      <Link
-        href="/claude/sessions"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
+      <Link href="/claude/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
         Sessions
       </Link>
 
@@ -35,17 +63,11 @@ export default async function ClaudeSessionDetailPage({ params }: Props) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-semibold text-slate-100 leading-snug">
-              {meta.firstUserMessage || (
-                <span className="text-slate-500 italic">Empty session</span>
-              )}
+              {meta.firstUserMessage || <span className="text-slate-500 italic">Empty session</span>}
             </h1>
             <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
-              <span className="font-mono text-blue-400/70">
-                {projectDisplayName(meta.projectPath)}
-              </span>
-              {meta.gitBranch && (
-                <span className="font-mono text-slate-600">{meta.gitBranch}</span>
-              )}
+              <span className="font-mono text-blue-400/70">{projectDisplayName(meta.projectPath)}</span>
+              {meta.gitBranch && <span className="font-mono text-slate-600">{meta.gitBranch}</span>}
               <span>{formatDateTime(meta.startTime)}</span>
               <span className="font-mono text-slate-700">{meta.id.slice(0, 8)}…</span>
             </div>
@@ -57,13 +79,7 @@ export default async function ClaudeSessionDetailPage({ params }: Props) {
               </span>
             )}
             {(meta.models.length > 0 ? meta.models : [meta.primaryModel]).map(m => (
-              <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                m.includes('opus')
-                  ? 'bg-purple-900/50 text-purple-300'
-                  : m.includes('sonnet')
-                  ? 'bg-blue-900/50 text-blue-300'
-                  : 'bg-slate-800 text-slate-400'
-              }`}>
+              <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${m.includes('opus') ? 'bg-purple-900/50 text-purple-300' : m.includes('sonnet') ? 'bg-blue-900/50 text-blue-300' : 'bg-slate-800 text-slate-400'}`}>
                 {shortModelName(m)}
               </span>
             ))}
@@ -89,19 +105,12 @@ export default async function ClaudeSessionDetailPage({ params }: Props) {
 
       {Object.keys(meta.toolCalls).length > 0 && (
         <div className="mb-6 flex flex-wrap gap-2">
-          {Object.entries(meta.toolCalls)
-            .sort((a, b) => b[1] - a[1])
-            .map(([name, count]) => (
-              <span
-                key={name}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-950/40 border border-amber-900/40 rounded-full text-xs text-amber-300/80"
-              >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                </svg>
-                {name} <span className="text-amber-500">{count}</span>
-              </span>
-            ))}
+          {Object.entries(meta.toolCalls).sort((a, b) => b[1] - a[1]).map(([name, count]) => (
+            <span key={name} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-950/40 border border-amber-900/40 rounded-full text-xs text-amber-300/80">
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /></svg>
+              {name} <span className="text-amber-500">{count}</span>
+            </span>
+          ))}
           <span className="inline-flex items-center px-2.5 py-1 text-xs text-slate-600">
             Duration: {formatDuration(meta.durationMs)} · {formatNumber(totalTokens)} total tokens
           </span>

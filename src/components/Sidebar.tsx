@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useData } from '@/contexts/DataContext'
 
 interface NavItem {
   href: string
@@ -128,9 +129,17 @@ const CODEX_ITEMS: NavItem[] = [
   },
 ]
 
+function formatTime(d: Date): string {
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
 export default function Sidebar({ basePath, agent }: SidebarProps) {
   const pathname = usePathname()
+  const { claude, codex, refreshClaude, refreshCodex } = useData()
   const items = agent === 'claude' ? CLAUDE_ITEMS : CODEX_ITEMS
+
+  const state = agent === 'claude' ? claude : codex
+  const refresh = agent === 'claude' ? refreshClaude : refreshCodex
 
   const accentColor = agent === 'claude' ? 'bg-blue-600' : 'bg-green-600'
   const activeColor =
@@ -190,9 +199,30 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="px-5 py-4 border-t border-slate-800">
-        <p className="text-xs text-slate-600">Myne</p>
+      {/* Footer — refresh + last updated */}
+      <div className="px-4 py-3 border-t border-slate-800">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-600 leading-none">Last updated</p>
+            <p className="text-xs text-slate-500 mt-1 tabular-nums">
+              {state.lastUpdated ? formatTime(state.lastUpdated) : '—'}
+            </p>
+          </div>
+          <button
+            onClick={refresh}
+            disabled={state.loading}
+            title="Refresh data"
+            className="flex-shrink-0 p-1.5 rounded-md text-slate-500 hover:text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            <svg
+              className={`w-4 h-4 ${state.loading ? 'animate-spin' : ''}`}
+              fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
       </div>
     </aside>
   )

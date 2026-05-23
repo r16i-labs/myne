@@ -1,10 +1,13 @@
-import { getCodexOverviewData } from '@/lib/parse-codex'
+'use client'
+
+import { useState, useMemo } from 'react'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import CodexActivityChart from '@/components/charts/CodexActivityChart'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
 
-export const dynamic = 'force-dynamic'
+const ACTIVE_WINDOW_SECS = 30 * 60 // 30 minutes
 
 function relativeTime(unixSec: number): string {
   try {
@@ -21,17 +24,28 @@ function projectShortName(cwd: string): string {
 }
 
 export default function CodexDashboardPage() {
-  const data = getCodexOverviewData()
+  const { codex } = useData()
+  const data = codex.data?.overview
+  const [tab, setTab] = useState<'recent' | 'active'>('recent')
+
+  // Recently-active sessions: updated within the last 30 minutes
+  const activeSessions = useMemo(() => {
+    const nowSec = Date.now() / 1000
+    return (codex.data?.sessions ?? [])
+      .filter(s => !s.archived && nowSec - s.updatedAt < ACTIVE_WINDOW_SECS)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, 8)
+  }, [codex.data?.sessions])
+
+  if (!data) return null
 
   return (
     <div className="p-8">
-      {/* Header */}
       <div className="mb-8">
         <h1 className="text-xl font-semibold text-slate-100">Dashboard</h1>
         <p className="text-sm text-slate-500 mt-0.5">Lifetime usage across all Codex sessions</p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-8">
         {[
           {
@@ -81,7 +95,6 @@ export default function CodexDashboardPage() {
         ))}
       </div>
 
-      {/* Activity chart */}
       {data.dailyStats.length > 0 && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
           <h2 className="text-sm font-medium text-slate-300 mb-1">Activity — last 30 days</h2>
@@ -90,42 +103,110 @@ export default function CodexDashboardPage() {
         </div>
       )}
 
-      {/* Recent sessions + Top projects */}
       <div className="grid grid-cols-3 gap-4">
         <div className="col-span-2 bg-slate-900 border border-slate-800 rounded-xl">
+          {/* Header with Recent / Active toggle */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-            <h2 className="text-sm font-medium text-slate-300">Recent sessions</h2>
+            <div className="flex items-center gap-0.5 bg-slate-800/70 rounded-lg p-0.5">
+              <button
+                onClick={() => setTab('recent')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  tab === 'recent'
+                    ? 'bg-slate-700 text-slate-200 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-300'
+                }`}
+              >
+                Recent
+              </button>
+              <button
+                onClick={() => setTab('active')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                  tab === 'active'
+                    ? 'bg-slate-700 text-slate-200 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-300'
+                }`}
+              >
+                Active
+                {activeSessions.length > 0 && (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                    <span className="tabular-nums text-green-400">{activeSessions.length}</span>
+                  </>
+                )}
+              </button>
+            </div>
             <Link href="/codex/sessions" className="text-xs text-green-400 hover:text-green-300">
               View all →
             </Link>
           </div>
-          <div className="divide-y divide-slate-800/50">
-            {data.recentSessions.slice(0, 8).map(session => (
-              <Link key={session.id} href={`/codex/sessions/${session.id}`} className="flex items-start gap-4 px-5 py-3 hover:bg-slate-800/40 transition-colors cursor-pointer">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-slate-300 line-clamp-1">
-                    {session.firstUserMessage || (
-                      <span className="text-slate-600 italic">empty session</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {projectShortName(session.cwd)} · {relativeTime(session.createdAt)}
-                  </p>
+
+          {/* Recent tab */}
+          {tab === 'recent' && (
+            <div className="divide-y divide-slate-800/50">
+              {data.recentSessions.slice(0, 8).map(session => (
+                <Link key={session.id} href={`/codex/sessions/${session.id}`} className="flex items-start gap-4 px-5 py-3 hover:bg-slate-800/40 transition-colors group">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-slate-300 group-hover:text-slate-100 line-clamp-1 transition-colors">
+                      {session.firstUserMessage || (
+                        <span className="text-slate-600 italic">empty session</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {projectShortName(session.cwd)} · {relativeTime(session.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">
+                      {session.model}
+                    </span>
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      {formatNumber(session.tokensUsed)} tok
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* Active tab — sessions updated within the last 30 min */}
+          {tab === 'active' && (
+            <div className="divide-y divide-slate-800/50">
+              {activeSessions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-14 text-center">
+                  <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mb-3">
+                    <span className="w-2 h-2 rounded-full bg-slate-700" />
+                  </div>
+                  <p className="text-sm text-slate-500">No recently active sessions</p>
+                  <p className="text-xs text-slate-600 mt-1">Sessions updated in the last 30 minutes appear here</p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">
-                    {session.model}
-                  </span>
-                  <span className="text-xs text-slate-600 tabular-nums">
-                    {formatNumber(session.tokensUsed)} tok
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+              ) : (
+                activeSessions.map(s => (
+                  <Link key={s.id} href={`/codex/sessions/${s.id}`}
+                    className="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/40 transition-colors group">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-slate-300 group-hover:text-slate-100 truncate transition-colors">
+                        {s.firstUserMessage || <span className="text-slate-600 italic">empty session</span>}
+                      </p>
+                      <p className="text-xs text-slate-600 font-mono truncate mt-0.5" title={s.cwd}>
+                        {projectShortName(s.cwd)} · updated {relativeTime(s.updatedAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">
+                        {s.model}
+                      </span>
+                      <span className="text-xs text-slate-600 tabular-nums">
+                        {formatNumber(s.tokensUsed)} tok
+                      </span>
+                    </div>
+                  </Link>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Top projects */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl">
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
             <h2 className="text-sm font-medium text-slate-300">Top projects</h2>
@@ -135,9 +216,9 @@ export default function CodexDashboardPage() {
           </div>
           <div className="divide-y divide-slate-800/50">
             {data.topProjects.slice(0, 8).map(p => (
-              <Link key={p.cwd} href={`/codex/projects/${encodeURIComponent(p.cwd)}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-800/40 transition-colors cursor-pointer">
+              <Link key={p.cwd} href={`/codex/projects/${encodeURIComponent(p.cwd)}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-800/40 transition-colors group">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-slate-300 truncate">{p.projectName}</p>
+                  <p className="text-sm text-slate-300 group-hover:text-slate-100 truncate transition-colors">{p.projectName}</p>
                   <p className="text-xs text-slate-600 mt-0.5">{formatNumber(p.totalTokens)} tokens</p>
                 </div>
                 <span className="ml-3 text-xs text-slate-500 tabular-nums flex-shrink-0">

@@ -1,69 +1,58 @@
-import { notFound } from 'next/navigation'
+'use client'
+
+import { useMemo, use } from 'react'
 import Link from 'next/link'
-import { getAllSessions } from '@/lib/parse-claude'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatRelativeTime, projectDisplayName } from '@/lib/utils'
 import SessionsTable from '@/components/SessionsTable'
-
-export const dynamic = 'force-dynamic'
 
 interface Props {
   params: Promise<{ slug: string }>
 }
 
-export default async function ClaudeProjectDetailPage({ params }: Props) {
-  const { slug } = await params
+export default function ClaudeProjectDetailPage({ params }: Props) {
+  const { slug } = use(params)
   const decodedSlug = decodeURIComponent(slug)
+  const { claude } = useData()
 
-  const allSessions = getAllSessions(false)
-  const sessions = allSessions.filter(s => s.projectSlug === decodedSlug)
+  const { sessions, projectPath, totalTokens, totalToolCalls, allModels, topTools } = useMemo(() => {
+    const all = claude.data?.sessions ?? []
+    const sessions = all.filter(s => s.projectSlug === decodedSlug)
+    const projectPath = sessions[0]?.projectPath ?? ''
+    const totalTokens = sessions.reduce((s, x) => s + x.inputTokens + x.outputTokens, 0)
+    const totalToolCalls = sessions.reduce((s, x) => s + x.totalToolCalls, 0)
+    const allModels = new Set(sessions.flatMap(s => s.models))
+    const toolMap = new Map<string, number>()
+    for (const s of sessions) for (const [n, c] of Object.entries(s.toolCalls)) toolMap.set(n, (toolMap.get(n) || 0) + c)
+    const topTools = Array.from(toolMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    return { sessions, projectPath, totalTokens, totalToolCalls, allModels, topTools }
+  }, [claude.data?.sessions, decodedSlug])
 
-  if (sessions.length === 0) notFound()
-
-  const projectPath = sessions[0].projectPath
-  const totalTokens = sessions.reduce((s, x) => s + x.inputTokens + x.outputTokens, 0)
-  const totalToolCalls = sessions.reduce((s, x) => s + x.totalToolCalls, 0)
-  const allModels = new Set(sessions.flatMap(s => s.models))
-
-  const toolMap = new Map<string, number>()
-  for (const s of sessions) {
-    for (const [name, count] of Object.entries(s.toolCalls)) {
-      toolMap.set(name, (toolMap.get(name) || 0) + count)
-    }
+  if (sessions.length === 0) {
+    return (
+      <div className="p-8">
+        <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Projects
+        </Link>
+        <p className="text-slate-500">Project not found.</p>
+      </div>
+    )
   }
-  const topTools = Array.from(toolMap.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
 
   return (
     <div className="p-8">
-      <Link
-        href="/claude/projects"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
+      <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
         Projects
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-slate-100">
-          {projectDisplayName(projectPath)}
-        </h1>
+        <h1 className="text-xl font-semibold text-slate-100">{projectDisplayName(projectPath)}</h1>
         <p className="text-xs text-slate-600 font-mono mt-1">{projectPath}</p>
-
         <div className="flex gap-1.5 mt-3">
           {Array.from(allModels).map(m => (
-            <span
-              key={m}
-              className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                m.includes('opus')
-                  ? 'bg-purple-900/50 text-purple-300'
-                  : m.includes('sonnet')
-                  ? 'bg-blue-900/50 text-blue-300'
-                  : 'bg-slate-800 text-slate-400'
-              }`}
-            >
+            <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${m.includes('opus') ? 'bg-purple-900/50 text-purple-300' : m.includes('sonnet') ? 'bg-blue-900/50 text-blue-300' : 'bg-slate-800 text-slate-400'}`}>
               {m.includes('opus') ? 'Opus' : m.includes('sonnet') ? 'Sonnet' : m.includes('haiku') ? 'Haiku' : m}
             </span>
           ))}

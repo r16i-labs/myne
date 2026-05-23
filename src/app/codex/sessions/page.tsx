@@ -1,17 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
-import type { CodexSession } from '@/lib/types'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import { formatDistanceToNow } from 'date-fns'
-
-interface SessionsResponse {
-  sessions: CodexSession[]
-  total: number
-  offset: number
-  limit: number
-}
 
 function relativeTime(unixSec: number): string {
   return formatDistanceToNow(new Date(unixSec * 1000), { addSuffix: true })
@@ -30,35 +23,19 @@ function formatDurationMs(ms: number): string {
 }
 
 export default function CodexSessionsPage() {
-  const [data, setData] = useState<SessionsResponse | null>(null)
+  const { codex } = useData()
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [debouncedSearch, setDebouncedSearch] = useState('')
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => clearTimeout(timer)
-  }, [search])
-
-  const fetchSessions = useCallback(async () => {
-    setLoading(true)
-    const params = new URLSearchParams({ limit: '100' })
-    if (debouncedSearch) params.set('search', debouncedSearch)
-    try {
-      const res = await fetch(`/api/codex/sessions?${params}`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const json = await res.json()
-      if ('sessions' in json) setData(json)
-    } catch (err) {
-      console.error('Failed to fetch Codex sessions', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch])
-
-  useEffect(() => {
-    fetchSessions()
-  }, [fetchSessions])
+  const sessions = useMemo(() => {
+    const all = codex.data?.sessions ?? []
+    if (!search) return all
+    const q = search.toLowerCase()
+    return all.filter(s =>
+      s.firstUserMessage.toLowerCase().includes(q) ||
+      s.projectName.toLowerCase().includes(q) ||
+      s.cwd.toLowerCase().includes(q)
+    )
+  }, [codex.data?.sessions, search])
 
   return (
     <div className="p-8">
@@ -66,7 +43,8 @@ export default function CodexSessionsPage() {
         <div>
           <h1 className="text-xl font-semibold text-slate-100">Sessions</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            {data ? `${data.total} sessions across all projects` : 'Loading...'}
+            {sessions.length} session{sessions.length !== 1 ? 's' : ''}
+            {search ? ` matching "${search}"` : ' across all projects'}
           </p>
         </div>
       </div>
@@ -94,12 +72,7 @@ export default function CodexSessionsPage() {
       </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        {loading ? (
-          <div className="py-16 text-center">
-            <div className="inline-block w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-slate-500 mt-3">Loading sessions...</p>
-          </div>
-        ) : !data?.sessions?.length ? (
+        {sessions.length === 0 ? (
           <div className="py-12 text-center text-slate-500 text-sm">No sessions found</div>
         ) : (
           <div className="overflow-x-auto">
@@ -114,11 +87,8 @@ export default function CodexSessionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
-                {data.sessions.map(session => (
-                  <tr
-                    key={session.id}
-                    className="hover:bg-slate-800/40 transition-colors cursor-pointer"
-                  >
+                {sessions.map(session => (
+                  <tr key={session.id} className="hover:bg-slate-800/40 transition-colors cursor-pointer">
                     <td className="py-3 px-4">
                       <Link href={`/codex/sessions/${session.id}`} className="block">
                         <span className="text-green-400/80 text-xs font-mono">

@@ -1,10 +1,10 @@
-import { notFound } from 'next/navigation'
+'use client'
+
+import { useMemo, use } from 'react'
 import Link from 'next/link'
-import { getCodexProjectSessions } from '@/lib/parse-codex'
+import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import { formatDistanceToNow } from 'date-fns'
-
-export const dynamic = 'force-dynamic'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -21,18 +21,33 @@ function formatDurationMs(ms: number): string {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`
 }
 
-export default async function CodexProjectDetailPage({ params }: Props) {
-  const { slug } = await params
+export default function CodexProjectDetailPage({ params }: Props) {
+  const { slug } = use(params)
   const cwd = decodeURIComponent(slug)
+  const { codex } = useData()
 
-  const sessions = getCodexProjectSessions(cwd)
-  if (sessions.length === 0) notFound()
+  const { sessions, projectName, projectPath, totalTokens, allModels, lastActive } = useMemo(() => {
+    const all = codex.data?.sessions ?? []
+    const sessions = all.filter(s => s.cwd === cwd).sort((a, b) => b.createdAt - a.createdAt)
+    const projectName = sessions[0]?.projectName ?? cwd.split('/').at(-1) ?? cwd
+    const projectPath = cwd.replace(/^\/Users\/[^/]+\//, '~/')
+    const totalTokens = sessions.reduce((s, x) => s + x.tokensUsed, 0)
+    const allModels = [...new Set(sessions.map(s => s.model).filter(Boolean))]
+    const lastActive = sessions[0]?.createdAt ?? 0
+    return { sessions, projectName, projectPath, totalTokens, allModels, lastActive }
+  }, [codex.data?.sessions, cwd])
 
-  const projectName = cwd.split('/').at(-1) || cwd
-  const projectPath = cwd.replace(/^\/Users\/[^/]+\//, '~/')
-  const totalTokens = sessions.reduce((s, x) => s + x.tokensUsed, 0)
-  const allModels = [...new Set(sessions.map(s => s.model).filter(Boolean))]
-  const lastActive = sessions[0].createdAt
+  if (sessions.length === 0) {
+    return (
+      <div className="p-8">
+        <Link href="/codex/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Projects
+        </Link>
+        <p className="text-slate-500">Project not found.</p>
+      </div>
+    )
+  }
 
   return (
     <div className="p-8">
