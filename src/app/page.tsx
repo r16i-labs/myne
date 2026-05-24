@@ -351,14 +351,6 @@ export default function LandingPage() {
       {/* ── Footer ────────────────────────────────────────────────────────────── */}
       <footer className="border-t border-slate-900 py-8 px-8">
         <div className="flex items-center justify-center gap-6 text-xs text-slate-600">
-          <Link
-            href="https://github.com/r16i-labs/myne"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-slate-400 transition-colors"
-          >
-            GitHub
-          </Link>
           <span>MIT License</span>
           <span>Built by r16i labs</span>
         </div>
