@@ -144,15 +144,36 @@ export default function LandingPage() {
 
       {/* ── Hero ─────────────────────────────────────────────────────────────── */}
       <section className="flex flex-col items-center justify-center pt-24 pb-16 px-8 text-center">
-        <div className="inline-flex items-center gap-3 mb-8">
-          <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
-            <svg className="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18" />
-            </svg>
-          </div>
-          <span className="text-2xl font-bold text-slate-100 tracking-tight">Myne</span>
-        </div>
+        {/* logo-horizontal.svg inlined so currentColor inherits text-slate-100 */}
+        <svg
+          className="h-14 text-slate-100 mb-8"
+          viewBox="0 0 240 80"
+          role="img"
+          aria-label="Myne"
+        >
+          <polygon
+            points="40,6 69,23 69,57 40,74 11,57 11,23"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinejoin="miter"
+          />
+          <polygon
+            points="23,23 32,23 40,57 48,23 57,23 57,57 40,57 23,57"
+            fill="currentColor"
+          />
+          <text
+            x="100"
+            y="56"
+            fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif"
+            fontSize="48"
+            fontWeight="600"
+            letterSpacing="-0.03em"
+            fill="currentColor"
+          >
+            myne
+          </text>
+        </svg>
 
         <h1 className="text-4xl sm:text-5xl font-bold text-slate-100 tracking-tight mb-5 max-w-2xl leading-tight">
           Know how you actually<br className="hidden sm:block" /> use AI.

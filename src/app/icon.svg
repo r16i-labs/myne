@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
+  <title>Myne</title>
+  <style>
+    .frame { fill: none; stroke: #0f172a; }
+    .mark  { fill: #0f172a; }
+    @media (prefers-color-scheme: dark) {
+      .frame { stroke: #f1f5f9; }
+      .mark  { fill: #f1f5f9; }
+    }
+  </style>
+  <polygon class="frame" points="16,2 28,9 28,23 16,30 4,23 4,9"
+           stroke-width="2" stroke-linejoin="miter"/>
+  <polygon class="mark"  points="8,9 13,9 16,23 19,9 24,9 24,23 16,23 8,23"/>
+</svg>
