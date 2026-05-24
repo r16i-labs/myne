@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import posthog from 'posthog-js'
 import {
   saveHandle, loadHandle, removeHandle, verifyPermission, isFSAccessSupported,
 } from '@/lib/browser/fs-access'
@@ -104,7 +105,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           const ok = await verifyPermission(ch)
           if (ok) {
             setClaude(s => ({ ...s, handle: ch, loading: true }))
-            parseClaude(ch)
+            parseClaude(ch, 'restore')
           }
         }
       } catch { /* ignore */ }
@@ -115,7 +116,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           const ok = await verifyPermission(dh)
           if (ok) {
             setCodex(s => ({ ...s, handle: dh, loading: true }))
-            parseCodex(dh)
+            parseCodex(dh, 'restore')
           }
         }
       } catch { /* ignore */ }
@@ -125,7 +126,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // ── Claude helpers ─────────────────────────────────────────────────────────
 
-  async function parseClaude(handle: FileSystemDirectoryHandle) {
+  async function parseClaude(
+    handle: FileSystemDirectoryHandle,
+    reason: 'connect' | 'refresh' | 'restore' = 'restore',
+  ) {
     setClaude(s => ({ ...s, loading: true, error: null }))
     try {
       const [sessions, active] = await Promise.all([
@@ -143,6 +147,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         error: null,
         lastUpdated: new Date(),
       }))
+      try {
+        posthog.capture('agent_loaded', {
+          agent: 'claude',
+          reason,
+          session_count: sessions.length,
+          project_count: overview.totalProjects,
+          total_input_tokens: overview.totalInputTokens,
+          total_output_tokens: overview.totalOutputTokens,
+          tool_call_count: overview.totalToolCalls,
+          active_session_count: overview.activeSessions.length,
+          top_model: overview.modelBreakdown[0]?.model ?? null,
+        })
+      } catch { /* PostHog not ready — ignore */ }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setClaude(s => ({ ...s, loading: false, error: msg }))
@@ -155,7 +172,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const handle = await window.showDirectoryPicker({ id: 'claude-dir', mode: 'read' })
       await saveHandle('claude', handle)
       setClaude(s => ({ ...s, handle, loading: true, error: null }))
-      await parseClaude(handle)
+      await parseClaude(handle, 'connect')
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setClaude(s => ({ ...s, error: 'Could not open folder' }))
@@ -170,7 +187,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const refreshClaude = useCallback(async () => {
     if (!claude.handle) return
-    await parseClaude(claude.handle)
+    await parseClaude(claude.handle, 'refresh')
   }, [claude.handle])
 
   const loadClaudeCommands = useCallback(async () => {
@@ -190,7 +207,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // ── Codex helpers ──────────────────────────────────────────────────────────
 
-  async function parseCodex(handle: FileSystemDirectoryHandle) {
+  async function parseCodex(
+    handle: FileSystemDirectoryHandle,
+    reason: 'connect' | 'refresh' | 'restore' = 'restore',
+  ) {
     setCodex(s => ({ ...s, loading: true, error: null }))
     try {
       const loaded = await loadAllCodexData(handle)
@@ -209,6 +229,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         error: null,
         lastUpdated: new Date(),
       }))
+      try {
+        posthog.capture('agent_loaded', {
+          agent: 'codex',
+          reason,
+          session_count: loaded.sessions.length,
+          project_count: loaded.overview.totalProjects,
+          total_tokens: loaded.overview.totalTokens,
+          top_model: loaded.overview.modelBreakdown[0]?.model ?? null,
+        })
+      } catch { /* PostHog not ready — ignore */ }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setCodex(s => ({ ...s, loading: false, error: msg }))
@@ -221,7 +251,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const handle = await window.showDirectoryPicker({ id: 'codex-dir', mode: 'read' })
       await saveHandle('codex', handle)
       setCodex(s => ({ ...s, handle, loading: true, error: null }))
-      await parseCodex(handle)
+      await parseCodex(handle, 'connect')
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setCodex(s => ({ ...s, error: 'Could not open folder' }))
@@ -236,7 +266,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const refreshCodex = useCallback(async () => {
     if (!codex.handle) return
-    await parseCodex(codex.handle)
+    await parseCodex(codex.handle, 'refresh')
   }, [codex.handle])
 
   const loadCodexCommands = useCallback(async () => {
