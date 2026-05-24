@@ -149,29 +149,55 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
 
   return (
     <aside className="fixed left-0 top-0 h-full w-56 bg-slate-900 border-r border-slate-800 flex flex-col z-10">
-      {/* Logo */}
-      <div className="px-5 py-5 border-b border-slate-800">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className={`w-7 h-7 rounded-lg ${accentColor} flex items-center justify-center flex-shrink-0`}>
-            {agent === 'claude' ? (
-              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6l5.25 3.15.75-1.23-4-2.37V7z"/>
-              </svg>
-            ) : (
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-              </svg>
-            )}
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-100 leading-none">
-              {agent === 'claude' ? 'Claude Code' : 'Codex'}
-            </p>
-            <p className="text-xs text-slate-600 mt-0.5 group-hover:text-slate-500 transition-colors">
-              ← all agents
-            </p>
-          </div>
+      {/* Brand + agent switcher */}
+      <div className="px-4 py-4 border-b border-slate-800 space-y-3">
+        {/* Myne logo mark — links to homepage */}
+        <Link href="/" className="flex items-center gap-2 group w-fit">
+          <svg
+            className="w-5 h-5 text-slate-500 group-hover:text-slate-400 transition-colors"
+            viewBox="0 0 128 128"
+            aria-hidden="true"
+          >
+            <polygon
+              points="64,4 116,34 116,94 64,124 12,94 12,34"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="8"
+              strokeLinejoin="miter"
+            />
+            <polygon
+              points="28,34 46,34 64,94 82,34 100,34 100,94 64,94 28,94"
+              fill="currentColor"
+            />
+          </svg>
+          <span className="text-xs font-medium text-slate-600 group-hover:text-slate-400 transition-colors tracking-wide">
+            myne
+          </span>
         </Link>
+
+        {/* Agent switcher */}
+        <div className="flex gap-1.5">
+          <Link
+            href="/claude"
+            className={`flex-1 text-center py-1.5 rounded-md text-xs font-medium transition-colors ${
+              agent === 'claude'
+                ? 'bg-blue-600/20 text-blue-400 border border-blue-700/40'
+                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            Claude
+          </Link>
+          <Link
+            href="/codex"
+            className={`flex-1 text-center py-1.5 rounded-md text-xs font-medium transition-colors ${
+              agent === 'codex'
+                ? 'bg-green-600/20 text-green-400 border border-green-700/40'
+                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            Codex
+          </Link>
+        </div>
       </div>
 
       {/* Nav */}
