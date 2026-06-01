@@ -129,8 +129,12 @@ const CODEX_ITEMS: NavItem[] = [
   },
 ]
 
-function formatTime(d: Date): string {
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function formatLastUpdated(d: Date): string {
+  const diffHours = (Date.now() - d.getTime()) / (1000 * 60 * 60)
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  if (diffHours < 24) return time
+  const date = d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+  return `${date}, ${time}`
 }
 
 export default function Sidebar({ basePath, agent }: SidebarProps) {
@@ -231,7 +235,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
           <div className="min-w-0">
             <p className="text-xs text-slate-600 leading-none">Last updated</p>
             <p className="text-xs text-slate-500 mt-1 tabular-nums">
-              {state.lastUpdated ? formatTime(state.lastUpdated) : '—'}
+              {state.lastUpdated ? formatLastUpdated(state.lastUpdated) : '—'}
             </p>
           </div>
           <button
