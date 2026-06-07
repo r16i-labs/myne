@@ -2,15 +2,18 @@
 
 import { useState } from 'react'
 import type { CodexConversationEntry } from '@/lib/types'
+import { formatDateTime } from '@/lib/utils'
 
 function TerminalBlock({
   name,
   args,
   output,
+  timestamp,
 }: {
   name: string
   args: Record<string, unknown>
   output?: string
+  timestamp?: string
 }) {
   const [expanded, setExpanded] = useState(false)
   const cmd = (args.cmd as string) || JSON.stringify(args)
@@ -43,8 +46,13 @@ function TerminalBlock({
             {workdir.replace(/^\/Users\/[^/]+/, '~')}
           </span>
         )}
-        {output !== undefined && (
-          <span className="ml-auto text-slate-500">{expanded ? '▲' : '▼'}</span>
+        {timestamp && (
+          <span className="ml-auto text-slate-600 tabular-nums text-xs">
+            {formatDateTime(timestamp)}
+          </span>
+        )}
+        {output !== undefined && output.length > 0 && (
+          <span className={timestamp ? 'text-slate-500' : 'ml-auto text-slate-500'}>{expanded ? '▼' : '▶'}</span>
         )}
       </div>
 
@@ -108,6 +116,7 @@ export default function CodexConversationView({ entries }: ConversationViewProps
                 name={group.call.toolName || 'exec_command'}
                 args={group.call.toolArgs || {}}
                 output={group.result?.toolOutput}
+                timestamp={group.call.timestamp}
               />
             </div>
           )
@@ -115,6 +124,9 @@ export default function CodexConversationView({ entries }: ConversationViewProps
 
         const entry = group.entry
         const isUser = entry.type === 'user'
+
+        // Skip entries that have no renderable text (e.g. orphaned tool_result, empty assistant turns)
+        if (!entry.text?.trim()) return null
 
         return (
           <div
@@ -142,6 +154,11 @@ export default function CodexConversationView({ entries }: ConversationViewProps
                 >
                   {isUser ? 'You' : 'Codex'}
                 </span>
+                {entry.timestamp && (
+                  <span className="ml-auto text-xs text-slate-600 tabular-nums">
+                    {formatDateTime(entry.timestamp)}
+                  </span>
+                )}
               </div>
               <p className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
                 {entry.text}

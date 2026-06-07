@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { SessionEntry, ContentBlock } from '@/lib/types'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatDateTime } from '@/lib/utils'
 
 function ToolCallBlock({ block }: { block: ContentBlock }) {
   const [expanded, setExpanded] = useState(false)
@@ -21,7 +21,7 @@ function ToolCallBlock({ block }: { block: ContentBlock }) {
         </svg>
         <span className="font-mono font-semibold text-amber-300">{block.name}</span>
         {isLong && (
-          <span className="ml-auto text-slate-500 text-xs">{expanded ? '▲' : '▼'}</span>
+          <span className="ml-auto text-slate-500 text-xs">{expanded ? '▼' : '▶'}</span>
         )}
       </div>
       {input && (!isLong || expanded) && (
@@ -58,6 +58,66 @@ function ThinkingBlock({ block }: { block: ContentBlock }) {
   )
 }
 
+function extractToolResultText(content: ContentBlock['content']): string {
+  if (!content) return ''
+  if (typeof content === 'string') return content
+  return content
+    .filter(b => b.type === 'text' && b.text)
+    .map(b => b.text!)
+    .join('\n')
+}
+
+function ToolResultBlock({ block }: { block: ContentBlock }) {
+  const [expanded, setExpanded] = useState(false)
+  const text = extractToolResultText(block.content)
+  const isError = block.is_error
+  const isEmpty = !text.trim()
+  const isLong = text.length > 300
+
+  return (
+    <div className={`mt-2 rounded-lg border overflow-hidden text-xs ${
+      isError
+        ? 'border-red-900/50 bg-red-950/20'
+        : 'border-green-900/40 bg-green-950/20'
+    }`}>
+      <div
+        className={`flex items-center gap-2 px-3 py-1.5 cursor-pointer select-none ${
+          isError ? 'bg-red-950/30' : 'bg-green-950/30'
+        }`}
+        onClick={() => !isEmpty && setExpanded(!expanded)}
+      >
+        <svg className={`w-3 h-3 flex-shrink-0 ${isError ? 'text-red-400' : 'text-green-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {isError
+            ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          }
+        </svg>
+        <span className={`font-mono font-medium ${isError ? 'text-red-400' : 'text-green-400/80'}`}>
+          {isError ? 'error' : 'result'}
+        </span>
+        {isLong && (
+          <span className="ml-auto text-slate-600 text-xs">{expanded ? '▼' : '▶'}</span>
+        )}
+      </div>
+      {!isEmpty && (expanded || !isLong) && (
+        <pre className={`px-3 py-2 overflow-x-auto max-h-96 font-mono whitespace-pre-wrap break-words ${
+          isError ? 'text-red-300/80' : 'text-green-300/70'
+        }`}>
+          {text}
+        </pre>
+      )}
+      {!isEmpty && isLong && !expanded && (
+        <pre className={`px-3 py-2 font-mono whitespace-pre-wrap break-words ${
+          isError ? 'text-red-300/80' : 'text-green-300/70'
+        }`}>
+          {text.slice(0, 300)}
+          <span className="text-slate-600">…</span>
+        </pre>
+      )}
+    </div>
+  )
+}
+
 function renderContent(content: ContentBlock[] | string | undefined): React.ReactNode {
   if (!content) return null
 
@@ -82,11 +142,7 @@ function renderContent(content: ContentBlock[] | string | undefined): React.Reac
           return <ToolCallBlock key={i} block={block} />
         }
         if (block.type === 'tool_result') {
-          return (
-            <div key={i} className="mt-2 text-xs px-3 py-2 bg-green-950/30 border border-green-900/40 rounded text-green-400/80 font-mono">
-              [tool result]
-            </div>
-          )
+          return <ToolResultBlock key={i} block={block} />
         }
         return null
       })}
@@ -139,11 +195,18 @@ export default function ConversationView({ entries }: ConversationViewProps) {
                     {model.replace('claude-', '').replace(/-\d+$/, '')}
                   </span>
                 )}
-                {usage && (
-                  <span className="text-xs text-slate-600 tabular-nums ml-auto">
-                    ↑{formatNumber(usage.input_tokens)} ↓{formatNumber(usage.output_tokens)}
-                  </span>
-                )}
+                <span className="ml-auto flex items-center gap-3">
+                  {usage && (
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      ↑{formatNumber(usage.input_tokens)} ↓{formatNumber(usage.output_tokens)}
+                    </span>
+                  )}
+                  {entry.timestamp && (
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      {formatDateTime(entry.timestamp)}
+                    </span>
+                  )}
+                </span>
               </div>
               {renderContent(entry.message?.content)}
             </div>

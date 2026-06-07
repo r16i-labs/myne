@@ -7,6 +7,7 @@ export interface ContentBlock {
   input?: Record<string, unknown>
   tool_use_id?: string
   content?: ContentBlock[] | string
+  is_error?: boolean
   signature?: string
   source?: unknown
 }
