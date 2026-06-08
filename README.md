@@ -8,11 +8,9 @@ Myne is a local-first browser dashboard that reads your Claude Code and OpenAI C
 
 ## Requirements
 
-- **Chrome 86+ or Edge 86+** — requires the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API)
+- **A modern browser** — requires the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API) (`showDirectoryPicker`)
 - **Claude Code** installed and used at least once (data lives in `~/.claude/`)
 - **OpenAI Codex CLI** installed and used at least once (data lives in `~/.codex/`) — optional
-
-> Firefox and Safari are not supported — they do not implement the File System Access API.
 
 ---
 
@@ -25,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in Chrome or Edge.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 On first load, click an agent card and grant read access to your `~/.claude` or `~/.codex` folder when the browser's folder picker appears. Your permission is remembered across page reloads via IndexedDB. All parsing happens in-browser — no data is sent anywhere.
 
