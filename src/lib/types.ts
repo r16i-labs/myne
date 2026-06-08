@@ -276,6 +276,8 @@ export interface CodexConversationEntry {
   toolArgs?: Record<string, unknown>
   toolOutput?: string
   callId?: string
+  inputTokens?: number
+  outputTokens?: number
 }
 
 export interface CodexSessionDetail {

@@ -2,18 +2,22 @@
 
 import { useState } from 'react'
 import type { CodexConversationEntry } from '@/lib/types'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, formatNumber } from '@/lib/utils'
 
 function TerminalBlock({
   name,
   args,
   output,
   timestamp,
+  inputTokens,
+  outputTokens,
 }: {
   name: string
   args: Record<string, unknown>
   output?: string
   timestamp?: string
+  inputTokens?: number
+  outputTokens?: number
 }) {
   const [expanded, setExpanded] = useState(false)
   const cmd = (args.cmd as string) || JSON.stringify(args)
@@ -46,13 +50,20 @@ function TerminalBlock({
             {workdir.replace(/^\/Users\/[^/]+/, '~')}
           </span>
         )}
-        {timestamp && (
-          <span className="ml-auto text-slate-600 tabular-nums text-xs">
-            {formatDateTime(timestamp)}
-          </span>
-        )}
+        <span className="ml-auto flex items-center gap-3">
+          {inputTokens != null && (
+            <span className="text-slate-600 tabular-nums text-xs">
+              ↑{formatNumber(inputTokens)} ↓{formatNumber(outputTokens ?? 0)}
+            </span>
+          )}
+          {timestamp && (
+            <span className="text-slate-600 tabular-nums text-xs">
+              {formatDateTime(timestamp)}
+            </span>
+          )}
+        </span>
         {output !== undefined && output.length > 0 && (
-          <span className={timestamp ? 'text-slate-500' : 'ml-auto text-slate-500'}>{expanded ? '▼' : '▶'}</span>
+          <span className="text-slate-500">{expanded ? '▼' : '▶'}</span>
         )}
       </div>
 
@@ -117,6 +128,8 @@ export default function CodexConversationView({ entries }: ConversationViewProps
                 args={group.call.toolArgs || {}}
                 output={group.result?.toolOutput}
                 timestamp={group.call.timestamp}
+                inputTokens={group.result?.inputTokens ?? group.call.inputTokens}
+                outputTokens={group.result?.outputTokens ?? group.call.outputTokens}
               />
             </div>
           )
@@ -154,11 +167,18 @@ export default function CodexConversationView({ entries }: ConversationViewProps
                 >
                   {isUser ? 'You' : 'Codex'}
                 </span>
-                {entry.timestamp && (
-                  <span className="ml-auto text-xs text-slate-600 tabular-nums">
-                    {formatDateTime(entry.timestamp)}
-                  </span>
-                )}
+                <span className="ml-auto flex items-center gap-3">
+                  {entry.inputTokens != null && (
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      ↑{formatNumber(entry.inputTokens)} ↓{formatNumber(entry.outputTokens ?? 0)}
+                    </span>
+                  )}
+                  {entry.timestamp && (
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      {formatDateTime(entry.timestamp)}
+                    </span>
+                  )}
+                </span>
               </div>
               <p className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
                 {entry.text}

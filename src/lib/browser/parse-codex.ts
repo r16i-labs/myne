@@ -422,6 +422,15 @@ export async function loadCodexSessionDetail(
 
     if (event.type === 'compacted') { compactions++; continue }
     if (event.type === 'event_msg' && event.payload?.type === 'user_message') { userTurns++; continue }
+    if (event.type === 'event_msg' && event.payload?.type === 'token_count') {
+      const last = (event.payload.info as Record<string, unknown>)?.last_token_usage as Record<string, number> | undefined
+      if (last && entries.length > 0) {
+        const prev = entries[entries.length - 1]
+        prev.inputTokens = last.input_tokens
+        prev.outputTokens = last.output_tokens
+      }
+      continue
+    }
     if (event.type !== 'response_item') continue
 
     const p = event.payload
