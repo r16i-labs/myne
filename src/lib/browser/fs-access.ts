@@ -7,7 +7,7 @@ const DB_NAME = 'myne-fs-v1'
 const DB_VERSION = 1
 const STORE = 'handles'
 
-export type AgentKey = 'claude' | 'codex'
+export type AgentKey = 'claude' | 'codex' | 'cowork'
 
 function openIDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

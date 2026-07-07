@@ -56,6 +56,8 @@ export interface SessionEntry {
 
 export interface SessionMeta {
   id: string
+  /** Which Claude surface produced this session. Defaults to 'code'. */
+  source: 'code' | 'cowork'
   projectSlug: string
   projectPath: string
   filePath: string
@@ -79,6 +81,10 @@ export interface SessionMeta {
   firstUserMessage: string
   compactions: number
   compactionPreTokens: number[]
+  /** Cowork only: conversation title from sidecar metadata. */
+  title?: string
+  /** Cowork only: Space name this conversation belongs to. */
+  spaceName?: string
 }
 
 export interface ActiveSessionInfo {

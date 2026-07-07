@@ -9,8 +9,8 @@ import { formatNumber, projectDisplayName } from '@/lib/utils'
 import Link from 'next/link'
 
 export default function ClaudeAnalyticsPage() {
-  const { claude } = useData()
-  const data = claude.data?.analytics
+  const { claudeView } = useData()
+  const data = claudeView?.analytics
 
   if (!data) return null
 

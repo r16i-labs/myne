@@ -115,17 +115,17 @@ function PatternsTable({ patterns, maxCount }: { patterns: ShellCommandPattern[]
 }
 
 export default function ClaudeCommandsPage() {
-  const { claude, loadClaudeCommands } = useData()
+  const { claudeView, loadClaudeCommands } = useData()
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!claude.data?.commands) {
+    if (!claudeView?.commands) {
       setLoading(true)
       loadClaudeCommands().finally(() => setLoading(false))
     }
-  }, [claude.data?.commands, loadClaudeCommands])
+  }, [claudeView?.commands, loadClaudeCommands])
 
-  if (loading || !claude.data?.commands) {
+  if (loading || !claudeView?.commands) {
     return (
       <div className="p-8 flex items-center justify-center min-h-64">
         <div className="text-center">
@@ -136,7 +136,7 @@ export default function ClaudeCommandsPage() {
     )
   }
 
-  const data: ShellCommandsData = claude.data.commands
+  const data: ShellCommandsData = claudeView.commands
   const maxCount = data.patterns[0]?.count ?? 1
   const topCategory = data.categories[0]
   const topCommand = data.patterns[0]

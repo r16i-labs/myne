@@ -166,7 +166,7 @@ export default function ConversationView({ entries }: ConversationViewProps) {
 
         return (
           <div
-            key={entry.uuid || i}
+            key={entry.uuid ? `${entry.uuid}-${i}` : i}
             className={`flex gap-3 px-4 py-4 rounded-xl ${
               isUser
                 ? 'bg-slate-800/60'

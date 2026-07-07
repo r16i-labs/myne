@@ -120,6 +120,7 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
 
   return {
     id: sessionId || fileBasename,
+    source: 'code',
     projectSlug,
     projectPath: cwd || slugToDisplayPath(projectSlug),
     filePath: virtualPath,
@@ -455,6 +456,57 @@ export function buildCommandsData(sessions: SessionMeta[]): ShellCommandsData {
   const toolBreakdown = Object.entries(toolTotals)
     .map(([tool, count]) => ({ tool, count }))
     .sort((a, b) => b.count - a.count)
+
+  return { totalCommands, uniqueBaseCommands, categories, patterns, toolBreakdown }
+}
+
+/**
+ * Merge two ShellCommandsData sets (e.g. Code + Cowork) into one.
+ * Patterns sharing (toolName, baseCmd, subCmd) are summed; aggregates recomputed.
+ */
+export function mergeCommands(
+  a: ShellCommandsData | null | undefined,
+  b: ShellCommandsData | null | undefined,
+): ShellCommandsData | null {
+  if (!a && !b) return null
+  if (!a) return b!
+  if (!b) return a
+
+  const patternMap = new Map<string, ShellCommandPattern>()
+  for (const p of [...a.patterns, ...b.patterns]) {
+    const key = `${p.toolName}::${p.baseCmd}::${p.subCmd ?? ''}`
+    const ex = patternMap.get(key)
+    if (ex) {
+      ex.count += p.count
+      ex.sessionCount += p.sessionCount
+      if (!ex.exampleArgs && p.exampleArgs) ex.exampleArgs = p.exampleArgs
+    } else {
+      patternMap.set(key, { ...p })
+    }
+  }
+
+  const patterns = Array.from(patternMap.values()).sort((x, y) => y.count - x.count)
+  const totalCommands = patterns.reduce((s, p) => s + p.count, 0)
+  const uniqueBaseCommands = new Set(patterns.map(p => p.baseCmd)).size
+
+  const catMap = new Map<string, { count: number; cmds: Set<string> }>()
+  for (const p of patterns) {
+    if (!catMap.has(p.category)) catMap.set(p.category, { count: 0, cmds: new Set() })
+    const c = catMap.get(p.category)!
+    c.count += p.count
+    c.cmds.add(p.baseCmd)
+  }
+  const categories: ShellCommandCategory[] = Array.from(catMap.entries())
+    .map(([name, v]) => ({ name, count: v.count, commands: v.cmds.size }))
+    .sort((x, y) => y.count - x.count)
+
+  const toolMap = new Map<string, number>()
+  for (const t of [...a.toolBreakdown, ...b.toolBreakdown]) {
+    toolMap.set(t.tool, (toolMap.get(t.tool) ?? 0) + t.count)
+  }
+  const toolBreakdown = Array.from(toolMap.entries())
+    .map(([tool, count]) => ({ tool, count }))
+    .sort((x, y) => y.count - x.count)
 
   return { totalCommands, uniqueBaseCommands, categories, patterns, toolBreakdown }
 }

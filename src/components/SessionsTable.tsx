@@ -76,14 +76,21 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
                 </td>
               )}
               <td className="py-3 px-4 max-w-xs">
-                <Link
-                  href={`${basePath}/sessions/${session.id}`}
-                  className="text-slate-300 hover:text-slate-100 line-clamp-1 block group-hover:text-white transition-colors"
-                >
-                  {session.firstUserMessage || (
-                    <span className="text-slate-600 italic">empty session</span>
+                <div className="flex items-center gap-2">
+                  {session.source === 'cowork' && (
+                    <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded font-medium bg-violet-900/50 text-violet-300">
+                      Cowork
+                    </span>
                   )}
-                </Link>
+                  <Link
+                    href={`${basePath}/sessions/${session.id}`}
+                    className="text-slate-300 hover:text-slate-100 line-clamp-1 block group-hover:text-white transition-colors"
+                  >
+                    {session.firstUserMessage || (
+                      <span className="text-slate-600 italic">empty session</span>
+                    )}
+                  </Link>
+                </div>
                 {session.gitBranch && (
                   <span className="text-xs text-slate-600 font-mono mt-0.5 block">
                     {session.gitBranch}

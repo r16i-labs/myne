@@ -13,10 +13,10 @@ interface Props {
 export default function ClaudeProjectDetailPage({ params }: Props) {
   const { slug } = use(params)
   const decodedSlug = decodeURIComponent(slug)
-  const { claude } = useData()
+  const { claudeView } = useData()
 
   const { sessions, projectPath, totalTokens, totalToolCalls, allModels, topTools } = useMemo(() => {
-    const all = claude.data?.sessions ?? []
+    const all = claudeView?.sessions ?? []
     const sessions = all.filter(s => s.projectSlug === decodedSlug)
     const projectPath = sessions[0]?.projectPath ?? ''
     const totalTokens = sessions.reduce((s, x) => s + x.inputTokens + x.outputTokens, 0)
@@ -26,7 +26,7 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
     for (const s of sessions) for (const [n, c] of Object.entries(s.toolCalls)) toolMap.set(n, (toolMap.get(n) || 0) + c)
     const topTools = Array.from(toolMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
     return { sessions, projectPath, totalTokens, totalToolCalls, allModels, topTools }
-  }, [claude.data?.sessions, decodedSlug])
+  }, [claudeView?.sessions, decodedSlug])
 
   if (sessions.length === 0) {
     return (

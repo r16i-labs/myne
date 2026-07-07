@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import posthog from 'posthog-js'
 import {
   saveHandle, loadHandle, removeHandle, verifyPermission, isFSAccessSupported,
@@ -8,8 +8,11 @@ import {
 import {
   getAllSessions, getActiveSessions, getSessionDetail,
   buildOverviewData, buildAnalyticsData, buildToolsData,
-  buildCommandsDataFull,
+  buildCommandsDataFull, mergeCommands,
 } from '@/lib/browser/parse-claude'
+import {
+  getAllCoworkSessions, getCoworkSessionDetail, buildCoworkCommandsFull,
+} from '@/lib/browser/parse-cowork'
 import {
   loadAllCodexData, loadCodexSessionDetail, buildCodexCommandsFull,
   type CodexLoadedData,
@@ -37,6 +40,10 @@ interface ClaudeState {
   lastUpdated: Date | null
 }
 
+// Cowork ("local agent mode") sessions are merged into the Claude view.
+// The slice mirrors ClaudeState; its data uses the same ClaudeData shape.
+type CoworkState = ClaudeState
+
 // ── Codex slice ────────────────────────────────────────────────────────────────
 
 export interface CodexData {
@@ -60,13 +67,22 @@ interface CodexState {
 // ── Context shape ──────────────────────────────────────────────────────────────
 
 interface DataContextValue {
-  // Claude
+  // Claude (Code) connection slice
   claude: ClaudeState
   connectClaude: () => Promise<void>
   disconnectClaude: () => void
   refreshClaude: () => Promise<void>
   loadClaudeCommands: () => Promise<void>
   loadClaudeSessionDetail: (id: string) => Promise<SessionDetail | null>
+
+  // Cowork connection slice (optional, additive)
+  cowork: CoworkState
+  connectCowork: () => Promise<void>
+  disconnectCowork: () => void
+  refreshCowork: () => Promise<void>
+
+  // Merged Code + Cowork view consumed by the /claude pages
+  claudeView: ClaudeData | null
 
   // Codex
   codex: CodexState
@@ -92,6 +108,7 @@ export function useData() {
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [claude, setClaude] = useState<ClaudeState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
+  const [cowork, setCowork] = useState<CoworkState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [codex, setCodex] = useState<CodexState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null, _loaded: null })
   const [fsSupported] = useState(() => isFSAccessSupported())
 
@@ -106,6 +123,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           if (ok) {
             setClaude(s => ({ ...s, handle: ch, loading: true }))
             parseClaude(ch, 'restore')
+          }
+        }
+      } catch { /* ignore */ }
+
+      try {
+        const wh = await loadHandle('cowork')
+        if (wh) {
+          const ok = await verifyPermission(wh)
+          if (ok) {
+            setCowork(s => ({ ...s, handle: wh, loading: true }))
+            parseCowork(wh, 'restore')
           }
         }
       } catch { /* ignore */ }
@@ -190,20 +218,108 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     await parseClaude(claude.handle, 'refresh')
   }, [claude.handle])
 
+  // Lazy-loads Bash command data for both Code and Cowork (merged in claudeView).
   const loadClaudeCommands = useCallback(async () => {
-    if (!claude.handle || claude.data?.commands) return
-    try {
-      const commands = await buildCommandsDataFull(claude.handle)
-      setClaude(s => s.data ? { ...s, data: { ...s.data, commands } } : s)
-    } catch { /* ignore */ }
-  }, [claude.handle, claude.data?.commands])
+    if (claude.handle && !claude.data?.commands) {
+      try {
+        const commands = await buildCommandsDataFull(claude.handle)
+        setClaude(s => s.data ? { ...s, data: { ...s.data, commands } } : s)
+      } catch { /* ignore */ }
+    }
+    if (cowork.handle && !cowork.data?.commands) {
+      try {
+        const commands = await buildCoworkCommandsFull(cowork.handle)
+        setCowork(s => s.data ? { ...s, data: { ...s.data, commands } } : s)
+      } catch { /* ignore */ }
+    }
+  }, [claude.handle, claude.data?.commands, cowork.handle, cowork.data?.commands])
 
+  // Source-aware: dispatches to the Code or Cowork loader based on the session's origin.
   const loadClaudeSessionDetail = useCallback(async (id: string): Promise<SessionDetail | null> => {
-    if (!claude.handle || !claude.data) return null
-    const session = claude.data.sessions.find(s => s.id === id)
-    if (!session) return null
-    return getSessionDetail(claude.handle, session)
-  }, [claude.handle, claude.data])
+    const codeSession = claude.data?.sessions.find(s => s.id === id)
+    if (codeSession && claude.handle) return getSessionDetail(claude.handle, codeSession)
+    const coworkSession = cowork.data?.sessions.find(s => s.id === id)
+    if (coworkSession && cowork.handle) return getCoworkSessionDetail(cowork.handle, coworkSession)
+    return null
+  }, [claude.handle, claude.data, cowork.handle, cowork.data])
+
+  // ── Cowork helpers ─────────────────────────────────────────────────────────
+
+  async function parseCowork(
+    handle: FileSystemDirectoryHandle,
+    reason: 'connect' | 'refresh' | 'restore' = 'restore',
+  ) {
+    setCowork(s => ({ ...s, loading: true, error: null }))
+    try {
+      const sessions = await getAllCoworkSessions(handle)
+      const overview = buildOverviewData(sessions, [])
+      const analytics = buildAnalyticsData(sessions)
+      const tools = buildToolsData(sessions)
+      setCowork(s => ({
+        ...s,
+        handle,
+        data: { sessions, overview, analytics, tools, commands: null },
+        loading: false,
+        error: null,
+        lastUpdated: new Date(),
+      }))
+      try {
+        posthog.capture('agent_loaded', {
+          agent: 'cowork',
+          reason,
+          session_count: sessions.length,
+          project_count: overview.totalProjects,
+          total_input_tokens: overview.totalInputTokens,
+          total_output_tokens: overview.totalOutputTokens,
+          tool_call_count: overview.totalToolCalls,
+          top_model: overview.modelBreakdown[0]?.model ?? null,
+        })
+      } catch { /* PostHog not ready — ignore */ }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      setCowork(s => ({ ...s, loading: false, error: msg }))
+    }
+  }
+
+  const connectCowork = useCallback(async () => {
+    if (!fsSupported) return
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'cowork-dir', mode: 'read' })
+      await saveHandle('cowork', handle)
+      setCowork(s => ({ ...s, handle, loading: true, error: null }))
+      await parseCowork(handle, 'connect')
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setCowork(s => ({ ...s, error: 'Could not open folder' }))
+      }
+    }
+  }, [fsSupported])
+
+  const disconnectCowork = useCallback(() => {
+    removeHandle('cowork').catch(() => {})
+    setCowork({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
+  }, [])
+
+  const refreshCowork = useCallback(async () => {
+    if (!cowork.handle) return
+    await parseCowork(cowork.handle, 'refresh')
+  }, [cowork.handle])
+
+  // ── Merged Code + Cowork view ──────────────────────────────────────────────
+
+  const claudeView = useMemo<ClaudeData | null>(() => {
+    if (!claude.data && !cowork.data) return null
+    const sessions = [...(claude.data?.sessions ?? []), ...(cowork.data?.sessions ?? [])]
+      .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
+    const active = claude.data?.overview.activeSessions ?? []
+    return {
+      sessions,
+      overview: buildOverviewData(sessions, active),
+      analytics: buildAnalyticsData(sessions),
+      tools: buildToolsData(sessions),
+      commands: mergeCommands(claude.data?.commands, cowork.data?.commands),
+    }
+  }, [claude.data, cowork.data])
 
   // ── Codex helpers ──────────────────────────────────────────────────────────
 
@@ -292,6 +408,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       refreshClaude,
       loadClaudeCommands,
       loadClaudeSessionDetail,
+      cowork,
+      connectCowork,
+      disconnectCowork,
+      refreshCowork,
+      claudeView,
       codex,
       connectCodex,
       disconnectCodex,

@@ -96,8 +96,8 @@ function TopToolsChart({ data }: { data: Array<{ name: string; count: number; is
 }
 
 export default function ClaudeToolsPage() {
-  const { claude } = useData()
-  const data = claude.data?.tools
+  const { claudeView } = useData()
+  const data = claudeView?.tools
   const [activeTab, setActiveTab] = useState<'native' | 'mcp'>('native')
 
   if (!data) return null

@@ -148,6 +148,7 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
 
   return {
     id: sessionId || fileBasename,
+    source: 'code',
     projectSlug,
     projectPath: cwd || slugToDisplayPath(projectSlug),
     filePath,

@@ -15,6 +15,12 @@ interface SidebarProps {
   agent: 'claude' | 'codex'
 }
 
+// Cowork data lives under ~/Library, which Chrome's File System Access API
+// hard-blocks ("system files"), so it can't be connected from the browser yet.
+// Parser + merged-view wiring stay in place; flip this to re-enable the UI once
+// a data bridge (export script / local backend) exists.
+const COWORK_ENABLED = true
+
 const CLAUDE_ITEMS: NavItem[] = [
   {
     href: '',
@@ -139,7 +145,7 @@ function formatLastUpdated(d: Date): string {
 
 export default function Sidebar({ basePath, agent }: SidebarProps) {
   const pathname = usePathname()
-  const { claude, codex, refreshClaude, refreshCodex } = useData()
+  const { claude, codex, cowork, refreshClaude, refreshCodex, connectCowork, disconnectCowork } = useData()
   const items = agent === 'claude' ? CLAUDE_ITEMS : CODEX_ITEMS
 
   const state = agent === 'claude' ? claude : codex
@@ -228,6 +234,40 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
           )
         })}
       </nav>
+
+      {/* Cowork connect — Claude view only (additive second data source) */}
+      {COWORK_ENABLED && agent === 'claude' && (
+        <div className="px-4 py-3 border-t border-slate-800">
+          {cowork.handle ? (
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-violet-400 flex-shrink-0" />
+                <span className="text-xs text-violet-300/90 truncate">
+                  Cowork{cowork.loading ? '…' : ` · ${cowork.data?.sessions.length ?? 0}`}
+                </span>
+              </div>
+              <button
+                onClick={disconnectCowork}
+                title="Disconnect Cowork data"
+                className="flex-shrink-0 text-xs text-slate-600 hover:text-slate-400 transition-colors"
+              >
+                Disconnect
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={connectCowork}
+              title="Connect ~/Library/Application Support/Claude/local-agent-mode-sessions"
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium text-violet-300 bg-violet-600/15 border border-violet-700/40 hover:bg-violet-600/25 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Connect Cowork data
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Footer — refresh + last updated */}
       <div className="px-4 py-3 border-t border-slate-800">

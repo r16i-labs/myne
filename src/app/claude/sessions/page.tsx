@@ -4,12 +4,16 @@ import { useState, useMemo } from 'react'
 import { useData } from '@/contexts/DataContext'
 import SessionsTable from '@/components/SessionsTable'
 
+type SourceFilter = 'all' | 'code' | 'cowork'
+
 export default function ClaudeSessionsPage() {
-  const { claude } = useData()
+  const { claudeView, cowork } = useData()
   const [search, setSearch] = useState('')
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
 
   const sessions = useMemo(() => {
-    const all = claude.data?.sessions ?? []
+    let all = claudeView?.sessions ?? []
+    if (sourceFilter !== 'all') all = all.filter(s => s.source === sourceFilter)
     if (!search) return all
     const q = search.toLowerCase()
     return all.filter(s =>
@@ -17,7 +21,9 @@ export default function ClaudeSessionsPage() {
       s.projectPath.toLowerCase().includes(q) ||
       s.id.toLowerCase().includes(q)
     )
-  }, [claude.data?.sessions, search])
+  }, [claudeView?.sessions, search, sourceFilter])
+
+  const hasCowork = !!cowork.handle
 
   return (
     <div className="p-8">
@@ -30,8 +36,8 @@ export default function ClaudeSessionsPage() {
         </div>
       </div>
 
-      <div className="mb-6">
-        <div className="relative max-w-md">
+      <div className="mb-6 flex items-center gap-3 flex-wrap">
+        <div className="relative max-w-md flex-1 min-w-64">
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
@@ -46,6 +52,21 @@ export default function ClaudeSessionsPage() {
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">✕</button>
           )}
         </div>
+        {hasCowork && (
+          <div className="flex gap-0.5 bg-slate-800/70 rounded-lg p-0.5">
+            {(['all', 'code', 'cowork'] as const).map(f => (
+              <button
+                key={f}
+                onClick={() => setSourceFilter(f)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  sourceFilter === f ? 'bg-slate-700 text-slate-200 shadow-sm' : 'text-slate-500 hover:text-slate-300'
+                }`}
+              >
+                {f === 'all' ? 'All' : f === 'code' ? 'Code' : 'Cowork'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">

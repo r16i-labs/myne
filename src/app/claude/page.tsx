@@ -27,8 +27,8 @@ function runningFor(startedAt: number): string {
 }
 
 export default function ClaudeDashboardPage() {
-  const { claude } = useData()
-  const data = claude.data?.overview
+  const { claudeView } = useData()
+  const data = claudeView?.overview
   const [tab, setTab] = useState<'recent' | 'active'>('recent')
 
   if (!data) return null
@@ -38,7 +38,7 @@ export default function ClaudeDashboardPage() {
 
   // Build a map from sessionId → SessionMeta for timing + linking
   const sessionMap = new Map<string, SessionMeta>()
-  for (const s of claude.data?.sessions ?? []) {
+  for (const s of claudeView?.sessions ?? []) {
     sessionMap.set(s.id, s)
   }
 
