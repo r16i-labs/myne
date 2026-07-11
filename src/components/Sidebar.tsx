@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 import { useData } from '@/contexts/DataContext'
+import CoworkHelp from './CoworkHelp'
 
 interface NavItem {
   href: string
@@ -151,6 +153,16 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
   const state = agent === 'claude' ? claude : codex
   const refresh = agent === 'claude' ? refreshClaude : refreshCodex
 
+  // Which Cowork helper modal is open, if any.
+  const [coworkHelp, setCoworkHelp] = useState<'connect' | 'refresh' | null>(null)
+
+  // Refresh reloads the connected sources; Cowork data is a manual local copy,
+  // so remind the user to re-sync it after refreshing.
+  const handleRefresh = () => {
+    refresh()
+    if (COWORK_ENABLED && agent === 'claude' && cowork.handle) setCoworkHelp('refresh')
+  }
+
   const accentColor = agent === 'claude' ? 'bg-blue-600' : 'bg-green-600'
   const activeColor =
     agent === 'claude'
@@ -256,8 +268,8 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             </div>
           ) : (
             <button
-              onClick={connectCowork}
-              title="Connect ~/Library/Application Support/Claude/local-agent-mode-sessions"
+              onClick={() => setCoworkHelp('connect')}
+              title="Connect Cowork data (copied out of ~/Library)"
               className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium text-violet-300 bg-violet-600/15 border border-violet-700/40 hover:bg-violet-600/25 transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,7 +291,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             </p>
           </div>
           <button
-            onClick={refresh}
+            onClick={handleRefresh}
             disabled={state.loading}
             title="Refresh data"
             className="flex-shrink-0 p-1.5 rounded-md text-slate-500 hover:text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -294,6 +306,17 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
           </button>
         </div>
       </div>
+
+      {coworkHelp && (
+        <CoworkHelp
+          mode={coworkHelp}
+          onClose={() => setCoworkHelp(null)}
+          onSelectFolder={() => {
+            setCoworkHelp(null)
+            connectCowork()
+          }}
+        />
+      )}
     </aside>
   )
 }

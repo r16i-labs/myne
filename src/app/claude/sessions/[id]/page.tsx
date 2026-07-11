@@ -17,6 +17,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [printing, setPrinting] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -25,6 +26,18 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
       else setDetail(d)
     }).finally(() => setLoading(false))
   }, [id, loadClaudeSessionDetail])
+
+  // Expand everything, let the DOM paint, then open the print dialog.
+  useEffect(() => {
+    if (!printing) return
+    const reset = () => setPrinting(false)
+    window.addEventListener('afterprint', reset)
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => window.print()))
+    return () => {
+      window.removeEventListener('afterprint', reset)
+      cancelAnimationFrame(raf)
+    }
+  }, [printing])
 
   if (loading) {
     return (
@@ -53,11 +66,21 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
   const totalTokens = meta.inputTokens + meta.outputTokens
 
   return (
-    <div className="p-8">
-      <Link href="/claude/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-        Sessions
-      </Link>
+    <div id="print-root" className="p-8">
+      <div className="flex items-center justify-between mb-6 no-print">
+        <Link href="/claude/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Sessions
+        </Link>
+        <button
+          onClick={() => setPrinting(true)}
+          disabled={printing}
+          className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-50 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+          {printing ? 'Preparing…' : 'Save as PDF'}
+        </button>
+      </div>
 
       <div className="mb-6">
         <div className="flex items-start justify-between gap-4">
@@ -123,7 +146,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
           <span className="text-xs text-slate-600">{entries.length} messages</span>
         </div>
         <div className="p-4">
-          <ConversationView entries={entries} />
+          <ConversationView entries={entries} forceExpanded={printing} />
         </div>
       </div>
     </div>

@@ -1,16 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import type { SessionEntry, ContentBlock } from '@/lib/types'
 import { formatNumber, formatDateTime } from '@/lib/utils'
 
+// When true (print / Save-as-PDF), every block renders fully expanded and
+// thinking blocks are omitted. Read by the leaf blocks via context.
+const PrintContext = createContext(false)
+
 function ToolCallBlock({ block }: { block: ContentBlock }) {
+  const printing = useContext(PrintContext)
   const [expanded, setExpanded] = useState(false)
+  // In print, keep bulky inputs collapsed to their preview to stay compact.
+  const open = printing ? false : expanded
   const input = block.input ? JSON.stringify(block.input, null, 2) : ''
   const isLong = input.length > 200
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-700/60 overflow-hidden text-xs">
+    <div className="print-block mt-2 rounded-lg border border-slate-700/60 overflow-hidden text-xs">
       <div
         className="flex items-center gap-2 px-3 py-2 bg-slate-800/80 cursor-pointer select-none"
         onClick={() => isLong && setExpanded(!expanded)}
@@ -21,15 +28,15 @@ function ToolCallBlock({ block }: { block: ContentBlock }) {
         </svg>
         <span className="font-mono font-semibold text-amber-300">{block.name}</span>
         {isLong && (
-          <span className="ml-auto text-slate-500 text-xs">{expanded ? '▼' : '▶'}</span>
+          <span className="ml-auto text-slate-500 text-xs no-print">{open ? '▼' : '▶'}</span>
         )}
       </div>
-      {input && (!isLong || expanded) && (
+      {input && (!isLong || open) && (
         <pre className="px-3 py-2 text-slate-400 overflow-x-auto max-h-60 bg-slate-900/50">
           {input}
         </pre>
       )}
-      {isLong && !expanded && (
+      {isLong && !open && (
         <div className="px-3 py-1.5 text-slate-600 bg-slate-900/50">
           {input.slice(0, 200)}…
         </div>
@@ -39,7 +46,10 @@ function ToolCallBlock({ block }: { block: ContentBlock }) {
 }
 
 function ThinkingBlock({ block }: { block: ContentBlock }) {
+  const forceExpanded = useContext(PrintContext)
   const [expanded, setExpanded] = useState(false)
+  // Thinking is omitted from print / PDF output.
+  if (forceExpanded) return null
   return (
     <div className="mt-2 text-xs">
       <button
@@ -68,14 +78,17 @@ function extractToolResultText(content: ContentBlock['content']): string {
 }
 
 function ToolResultBlock({ block }: { block: ContentBlock }) {
+  const printing = useContext(PrintContext)
   const [expanded, setExpanded] = useState(false)
+  // In print, collapse long results to their preview to keep the PDF short.
+  const open = printing ? false : expanded
   const text = extractToolResultText(block.content)
   const isError = block.is_error
   const isEmpty = !text.trim()
   const isLong = text.length > 300
 
   return (
-    <div className={`mt-2 rounded-lg border overflow-hidden text-xs ${
+    <div className={`print-block mt-2 rounded-lg border overflow-hidden text-xs ${
       isError
         ? 'border-red-900/50 bg-red-950/20'
         : 'border-green-900/40 bg-green-950/20'
@@ -96,17 +109,17 @@ function ToolResultBlock({ block }: { block: ContentBlock }) {
           {isError ? 'error' : 'result'}
         </span>
         {isLong && (
-          <span className="ml-auto text-slate-600 text-xs">{expanded ? '▼' : '▶'}</span>
+          <span className="ml-auto text-slate-600 text-xs no-print">{open ? '▼' : '▶'}</span>
         )}
       </div>
-      {!isEmpty && (expanded || !isLong) && (
+      {!isEmpty && (open || !isLong) && (
         <pre className={`px-3 py-2 overflow-x-auto max-h-96 font-mono whitespace-pre-wrap break-words ${
           isError ? 'text-red-300/80' : 'text-green-300/70'
         }`}>
           {text}
         </pre>
       )}
-      {!isEmpty && isLong && !expanded && (
+      {!isEmpty && isLong && !open && (
         <pre className={`px-3 py-2 font-mono whitespace-pre-wrap break-words ${
           isError ? 'text-red-300/80' : 'text-green-300/70'
         }`}>
@@ -152,12 +165,15 @@ function renderContent(content: ContentBlock[] | string | undefined): React.Reac
 
 interface ConversationViewProps {
   entries: SessionEntry[]
+  /** Render every block fully expanded (thinking omitted) — used for print / PDF. */
+  forceExpanded?: boolean
 }
 
-export default function ConversationView({ entries }: ConversationViewProps) {
+export default function ConversationView({ entries, forceExpanded = false }: ConversationViewProps) {
   const turns = entries.filter(e => e.type === 'user' || e.type === 'assistant')
 
   return (
+    <PrintContext.Provider value={forceExpanded}>
     <div className="space-y-1">
       {turns.map((entry, i) => {
         const isUser = entry.type === 'user'
@@ -167,7 +183,7 @@ export default function ConversationView({ entries }: ConversationViewProps) {
         return (
           <div
             key={entry.uuid ? `${entry.uuid}-${i}` : i}
-            className={`flex gap-3 px-4 py-4 rounded-xl ${
+            className={`print-block flex gap-3 px-4 py-4 rounded-xl ${
               isUser
                 ? 'bg-slate-800/60'
                 : 'bg-transparent'
@@ -214,5 +230,6 @@ export default function ConversationView({ entries }: ConversationViewProps) {
         )
       })}
     </div>
+    </PrintContext.Provider>
   )
 }
