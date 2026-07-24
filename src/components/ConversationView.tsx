@@ -131,22 +131,66 @@ function ToolResultBlock({ block }: { block: ContentBlock }) {
   )
 }
 
+// Slash commands are stored as XML-ish tags in the user message text, e.g.
+//   <command-name>/clear</command-name>
+//   <command-message>clear</command-message>
+//   <command-args>...</command-args>
+// Parse them out so we can render a tidy command chip instead of raw markup.
+function tag(text: string, name: string): string | null {
+  const m = text.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))
+  return m ? m[1].trim() : null
+}
+
+function parseCommand(text: string): { name: string; args: string } | null {
+  const name = tag(text, 'command-name')
+  if (!name) return null
+  return { name: name.replace(/^\/*/, '/'), args: tag(text, 'command-args') ?? '' }
+}
+
+function CommandChip({ name, args }: { name: string; args: string }) {
+  return (
+    <div className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 max-w-full px-2.5 py-1.5 rounded-lg bg-blue-950/40 border border-blue-900/50 text-sm">
+      <span className="font-mono font-semibold text-blue-300">{name}</span>
+      {args && <span className="text-slate-300 break-words min-w-0">{args}</span>}
+    </div>
+  )
+}
+
+// Render one user/assistant text string, upgrading slash-command markup to a chip.
+function renderText(text: string | undefined, key: React.Key): React.ReactNode {
+  if (!text) return null
+  const cmd = parseCommand(text)
+  if (cmd) {
+    // Drop the command tags; keep any surrounding prose the user included.
+    const rest = text
+      .replace(/<command-(name|message|args)>[\s\S]*?<\/command-\1>/g, '')
+      .trim()
+    return (
+      <div key={key} className="space-y-2">
+        <CommandChip name={cmd.name} args={cmd.args} />
+        {rest && <p className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">{rest}</p>}
+      </div>
+    )
+  }
+  return (
+    <p key={key} className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
+      {text}
+    </p>
+  )
+}
+
 function renderContent(content: ContentBlock[] | string | undefined): React.ReactNode {
   if (!content) return null
 
   if (typeof content === 'string') {
-    return <p className="text-slate-300 text-sm whitespace-pre-wrap">{content}</p>
+    return renderText(content, 'str')
   }
 
   return (
     <>
       {content.map((block, i) => {
         if (block.type === 'text') {
-          return (
-            <p key={i} className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
-              {block.text}
-            </p>
-          )
+          return renderText(block.text, i)
         }
         if (block.type === 'thinking') {
           return <ThinkingBlock key={i} block={block} />

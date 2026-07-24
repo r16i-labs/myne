@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { SessionMeta } from '@/lib/types'
-import { formatNumber, formatRelativeTime, formatDuration, shortModelName, projectDisplayName } from '@/lib/utils'
+import { formatNumber, formatRelativeTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
 
 interface SessionsTableProps {
   sessions: SessionMeta[]
@@ -119,13 +119,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               <td className="py-3 px-4">
                 <div className="flex flex-wrap gap-1">
                   {(session.models.length > 0 ? session.models : [session.primaryModel]).map(m => (
-                    <span key={m} className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      m.includes('opus')
-                        ? 'bg-purple-900/50 text-purple-300'
-                        : m.includes('sonnet')
-                        ? 'bg-blue-900/50 text-blue-300'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}>
+                    <span key={m} className={`text-xs px-2 py-0.5 rounded-full font-medium ${modelBadgeClass(m)}`}>
                       {shortModelName(m)}
                     </span>
                   ))}

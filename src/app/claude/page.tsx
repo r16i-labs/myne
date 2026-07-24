@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, formatDuration } from '@/lib/utils'
+import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass, formatDuration } from '@/lib/utils'
 import StatCard from '@/components/StatCard'
 import ActivityChart from '@/components/charts/ActivityChart'
 import Link from 'next/link'
@@ -113,7 +113,7 @@ export default function ClaudeDashboardPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${session.primaryModel.includes('opus') ? 'bg-purple-900/50 text-purple-300' : 'bg-blue-900/50 text-blue-300'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${modelBadgeClass(session.primaryModel)}`}>
                       {shortModelName(session.primaryModel)}
                     </span>
                     <span className="text-xs text-slate-600 tabular-nums w-16 text-right">{formatDuration(session.durationMs)}</span>
