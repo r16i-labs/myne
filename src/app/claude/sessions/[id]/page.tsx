@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from 'react'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatDateTime, formatDuration, shortModelName, projectDisplayName } from '@/lib/utils'
+import { formatNumber, formatDateTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
 import ConversationView from '@/components/ConversationView'
 import Link from 'next/link'
 import type { SessionDetail } from '@/lib/types'
@@ -102,7 +102,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
               </span>
             )}
             {(meta.models.length > 0 ? meta.models : [meta.primaryModel]).map(m => (
-              <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${m.includes('opus') ? 'bg-purple-900/50 text-purple-300' : m.includes('sonnet') ? 'bg-blue-900/50 text-blue-300' : 'bg-slate-800 text-slate-400'}`}>
+              <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${modelBadgeClass(m)}`}>
                 {shortModelName(m)}
               </span>
             ))}

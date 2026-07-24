@@ -3,7 +3,7 @@
 import { useMemo, use } from 'react'
 import Link from 'next/link'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatRelativeTime, projectDisplayName } from '@/lib/utils'
+import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass } from '@/lib/utils'
 import SessionsTable from '@/components/SessionsTable'
 
 interface Props {
@@ -52,8 +52,8 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
         <p className="text-xs text-slate-600 font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
           {Array.from(allModels).map(m => (
-            <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${m.includes('opus') ? 'bg-purple-900/50 text-purple-300' : m.includes('sonnet') ? 'bg-blue-900/50 text-blue-300' : 'bg-slate-800 text-slate-400'}`}>
-              {m.includes('opus') ? 'Opus' : m.includes('sonnet') ? 'Sonnet' : m.includes('haiku') ? 'Haiku' : m}
+            <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${modelBadgeClass(m)}`}>
+              {shortModelName(m)}
             </span>
           ))}
         </div>

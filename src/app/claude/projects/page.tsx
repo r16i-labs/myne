@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName } from '@/lib/utils'
+import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass } from '@/lib/utils'
 
 export default function ClaudeProjectsPage() {
   const { claudeView } = useData()
@@ -64,7 +64,7 @@ export default function ClaudeProjectsPage() {
               {p.models.size > 0 && (
                 <div className="mt-3 flex gap-1.5 flex-wrap">
                   {Array.from(p.models).map(m => (
-                    <span key={m} className={`text-xs px-2 py-0.5 rounded-full font-medium ${m.includes('opus') ? 'bg-purple-900/50 text-purple-300' : m.includes('sonnet') ? 'bg-blue-900/50 text-blue-300' : 'bg-slate-800 text-slate-400'}`}>
+                    <span key={m} className={`text-xs px-2 py-0.5 rounded-full font-medium ${modelBadgeClass(m)}`}>
                       {shortModelName(m)}
                     </span>
                   ))}

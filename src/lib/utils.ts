@@ -58,7 +58,16 @@ export function shortModelName(model: string): string {
   if (model.includes('opus')) return 'Opus'
   if (model.includes('sonnet')) return 'Sonnet'
   if (model.includes('haiku')) return 'Haiku'
+  if (model.includes('fable')) return 'Fable'
   return model.split('-').slice(0, 2).join('-')
+}
+
+/** Tailwind classes for a model badge, colored by family. */
+export function modelBadgeClass(model: string): string {
+  if (model.includes('opus')) return 'bg-purple-900/50 text-purple-300'
+  if (model.includes('sonnet')) return 'bg-blue-900/50 text-blue-300'
+  if (model.includes('fable')) return 'bg-amber-900/50 text-amber-300'
+  return 'bg-slate-800 text-slate-400'
 }
 
 export function projectDisplayName(projectPath: string): string {

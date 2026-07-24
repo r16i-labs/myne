@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, shortModelName } from '@/lib/utils'
 
 interface ModelChartProps {
   data: Array<{ model: string; sessions: number; outputTokens: number }>
@@ -10,12 +10,6 @@ interface ModelChartProps {
 
 const COLORS = ['#8b5cf6', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b']
 
-function shortName(model: string): string {
-  if (model.includes('opus')) return 'Opus'
-  if (model.includes('sonnet')) return 'Sonnet'
-  if (model.includes('haiku')) return 'Haiku'
-  return model.split('-').slice(0, 2).join('-')
-}
 
 const CustomTooltip = ({ active, payload }: {
   active?: boolean
@@ -40,7 +34,7 @@ export default function ModelChart({ data }: ModelChartProps) {
     return <div className="h-64 bg-slate-800/30 rounded-lg animate-pulse" />
   }
 
-  const chartData = data.map(d => ({ ...d, name: shortName(d.model) }))
+  const chartData = data.map(d => ({ ...d, name: shortModelName(d.model) }))
 
   return (
     <ResponsiveContainer width="100%" height={240}>
