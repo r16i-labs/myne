@@ -39,8 +39,8 @@ export default function CodexSessionDetailPage({ params }: Props) {
     return (
       <div className="p-8 flex items-center justify-center min-h-64">
         <div className="text-center">
-          <div className="inline-block w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 mt-3">Loading session…</p>
+          <div className="inline-block w-5 h-5 border border-codex border-t-transparent rounded-full animate-spin" />
+          <p className="microlabel mt-4">Loading session…</p>
         </div>
       </div>
     )
@@ -49,11 +49,11 @@ export default function CodexSessionDetailPage({ params }: Props) {
   if (!detail) {
     return (
       <div className="p-8">
-        <Link href="/codex/sessions" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        <Link href="/codex/sessions" className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors">
+          <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           Sessions
         </Link>
-        <p className="text-slate-500">Session not found.</p>
+        <p className="text-sm text-ink-dim">Session not found.</p>
       </div>
     )
   }
@@ -64,10 +64,10 @@ export default function CodexSessionDetailPage({ params }: Props) {
     <div className="p-8">
       <Link
         href="/codex/sessions"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+        <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
         Sessions
       </Link>
@@ -75,34 +75,34 @@ export default function CodexSessionDetailPage({ params }: Props) {
       <div className="mb-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-semibold text-slate-100 leading-snug line-clamp-3">
-              {meta.title || <span className="text-slate-500 italic">Empty session</span>}
+            <h1 className="font-display text-2xl text-ink leading-snug line-clamp-3">
+              {meta.title || <span className="text-ink-faint italic">Empty session</span>}
             </h1>
-            <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
-              <span className="font-mono text-green-400/70">{projectPath(meta.cwd)}</span>
+            <div className="flex items-center gap-3 mt-2 text-xs text-ink-faint flex-wrap">
+              <span className="font-mono text-codex">{projectPath(meta.cwd)}</span>
               {meta.gitBranch && (
-                <span className="font-mono text-slate-600">{meta.gitBranch}</span>
+                <span className="font-mono text-ink-faint">{meta.gitBranch}</span>
               )}
-              <span>{formatDateTime(new Date(meta.createdAt * 1000).toISOString())}</span>
-              <span className="font-mono text-slate-700">{meta.id.slice(0, 8)}…</span>
+              <span className="font-mono tabular-nums">{formatDateTime(new Date(meta.createdAt * 1000).toISOString())}</span>
+              <span className="font-mono">{meta.id.slice(0, 8)}…</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
             {meta.source && (
-              <span className="px-2 py-1 bg-slate-800 rounded text-xs text-slate-400">
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line">
                 {sourceLabel(meta.source)}
               </span>
             )}
             {meta.cliVersion && (
-              <span className="px-2 py-1 bg-slate-800 rounded text-xs text-slate-600 font-mono">
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line tabular-nums">
                 v{meta.cliVersion}
               </span>
             )}
-            <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-green-900/50 text-green-300">
+            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
               {meta.model}
               {meta.reasoningEffort && (
-                <span className="text-green-600 ml-1">· {meta.reasoningEffort}</span>
+                <span className="text-codex/70 ml-1">· {meta.reasoningEffort}</span>
               )}
             </span>
           </div>
@@ -118,9 +118,9 @@ export default function CodexSessionDetailPage({ params }: Props) {
           { label: 'Compactions', value: compactions },
           { label: 'Duration', value: formatDuration(meta.durationMs) },
         ].map(stat => (
-          <div key={stat.label} className="bg-slate-900 border border-slate-800 rounded-lg px-4 py-3">
-            <p className="text-xs text-slate-600 mb-1">{stat.label}</p>
-            <p className="text-lg font-bold text-slate-200 tabular-nums">{stat.value}</p>
+          <div key={stat.label} className="card px-4 py-3">
+            <p className="microlabel">{stat.label}</p>
+            <p className="mt-2 font-mono text-lg text-ink tabular-nums leading-none">{stat.value}</p>
           </div>
         ))}
       </div>
@@ -132,28 +132,25 @@ export default function CodexSessionDetailPage({ params }: Props) {
             .map(([name, count]) => (
               <span
                 key={name}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-950/40 border border-green-900/40 rounded-full text-xs text-green-300/80"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3" />
-                </svg>
                 {name}{' '}
-                <span className="text-green-500">{count}</span>
+                <span className="text-codex tabular-nums">{count}</span>
               </span>
             ))}
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-slate-400">Conversation</h2>
-          <span className="text-xs text-slate-600">{entries.length} events</span>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-line flex items-center justify-between">
+          <h2 className="microlabel">Conversation</h2>
+          <span className="text-xs text-ink-faint font-mono tabular-nums">{entries.length} events</span>
         </div>
         <div className="p-4">
           {entries.length > 0 ? (
             <CodexConversationView entries={entries} />
           ) : (
-            <p className="text-sm text-slate-600 italic text-center py-8">
+            <p className="text-sm text-ink-dim italic text-center py-8">
               No conversation data — session JSONL may be archived or empty.
             </p>
           )}

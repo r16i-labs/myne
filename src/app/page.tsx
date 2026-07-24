@@ -1,137 +1,49 @@
-import type { ReactNode } from 'react'
 import Link from 'next/link'
-
-// ─── Icon components ──────────────────────────────────────────────────────────
-
-function LockIcon() {
-  return (
-    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-    </svg>
-  )
-}
-
-function ActivityIcon() {
-  return (
-    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-    </svg>
-  )
-}
-
-function AgentsIcon() {
-  return (
-    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-        d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  )
-}
-
-function ShieldIcon() {
-  return (
-    <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-    </svg>
-  )
-}
-
-function ClockIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-  )
-}
-
-function ZapIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-    </svg>
-  )
-}
-
-function ToolIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-  )
-}
-
-function TerminalIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-  )
-}
-
-function FolderIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-    </svg>
-  )
-}
-
-function ChartIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-    </svg>
-  )
-}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function ValueCard({ icon, title, description }: {
-  icon: ReactNode
+function AgentCard({ href, name, org, blurb, path, accent }: {
+  href: string
+  name: string
+  org: string
+  blurb: string
+  path: string
+  accent: 'claude' | 'codex'
+}) {
+  // Full literals — Tailwind JIT cannot see interpolated class names.
+  const text = accent === 'claude' ? 'text-claude' : 'text-codex'
+  const bar = accent === 'claude' ? 'bg-claude' : 'bg-codex'
+  const hoverBorder = accent === 'claude' ? 'hover:border-claude/40' : 'hover:border-codex/40'
+
+  return (
+    <Link
+      href={href}
+      className={`group relative card p-7 text-left transition-colors duration-150 ${hoverBorder}`}
+    >
+      <span className={`absolute left-0 top-6 bottom-6 w-0.5 ${bar} opacity-60 group-hover:opacity-100 transition-opacity`} />
+      <p className="microlabel mb-1">{org}</p>
+      <h2 className="font-display text-2xl text-ink mb-4">{name}</h2>
+      <p className="text-sm text-ink-dim leading-relaxed mb-6">
+        {blurb} <span className="font-mono text-ink-faint">{path}</span>
+      </p>
+      <span className={`inline-flex items-center gap-2 text-sm font-mono ${text}`}>
+        Open monitor
+        <span className="group-hover:translate-x-1 transition-transform">→</span>
+      </span>
+    </Link>
+  )
+}
+
+function LedgerRow({ index, title, description }: {
+  index: string
   title: string
   description: string
 }) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-      <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center mb-4">
-        {icon}
-      </div>
-      <h3 className="font-semibold text-slate-100 mb-2">{title}</h3>
-      <p className="text-sm text-slate-500 leading-relaxed">{description}</p>
-    </div>
-  )
-}
-
-function StepCard({ number, title, description }: {
-  number: number
-  title: string
-  description: string
-}) {
-  return (
-    <div className="flex flex-col items-center text-center">
-      <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-semibold text-sm mb-4 flex-shrink-0 z-10">
-        {number}
-      </div>
-      <h3 className="font-medium text-slate-100 mb-2 text-sm">{title}</h3>
-      <p className="text-sm text-slate-500 leading-relaxed">{description}</p>
-    </div>
-  )
-}
-
-function FeatureChip({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
-      <span className="text-slate-500 flex-shrink-0">{icon}</span>
-      <span className="text-sm text-slate-400">{label}</span>
+    <div className="grid grid-cols-[3rem_1fr] sm:grid-cols-[4rem_16rem_1fr] gap-x-6 gap-y-1 py-5 border-t border-line items-baseline">
+      <span className="font-mono text-sm text-ink-faint tabular-nums">{index}</span>
+      <h3 className="text-sm font-medium text-ink">{title}</h3>
+      <p className="col-start-2 sm:col-start-3 text-sm text-ink-dim leading-relaxed">{description}</p>
     </div>
   )
 }
@@ -140,220 +52,125 @@ function FeatureChip({ icon, label }: { icon: ReactNode; label: string }) {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#0b0f1a]">
+    <div className="min-h-screen bg-canvas">
+      <div className="max-w-4xl mx-auto px-8">
 
-      {/* ── Hero ─────────────────────────────────────────────────────────────── */}
-      <section className="flex flex-col items-center justify-center pt-24 pb-24 px-8 text-center">
-        {/* logo-horizontal.svg inlined so currentColor inherits text-slate-100 */}
-        <svg
-          className="h-14 text-slate-100 mb-8"
-          viewBox="0 0 240 80"
-          role="img"
-          aria-label="Myne"
-        >
-          <polygon
-            points="40,6 69,23 69,57 40,74 11,57 11,23"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinejoin="miter"
-          />
-          <polygon
-            points="23,23 32,23 40,57 48,23 57,23 57,57 40,57 23,57"
-            fill="currentColor"
-          />
-          <text
-            x="100"
-            y="56"
-            fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif"
-            fontSize="48"
-            fontWeight="600"
-            letterSpacing="-0.03em"
-            fill="currentColor"
-          >
-            myne
-          </text>
-        </svg>
+        {/* ── Masthead ─────────────────────────────────────────────────────── */}
+        <header className="flex items-center justify-between pt-10 pb-24">
+          <div className="flex items-center gap-2.5">
+            <svg className="w-5 h-5 text-ink" viewBox="0 0 128 128" aria-hidden="true">
+              <polygon points="64,4 116,34 116,94 64,124 12,94 12,34" fill="none"
+                stroke="currentColor" strokeWidth="8" strokeLinejoin="miter" />
+              <polygon points="28,34 46,34 64,94 82,34 100,34 100,94 64,94 28,94" fill="currentColor" />
+            </svg>
+            <span className="font-mono text-sm tracking-[0.2em] uppercase text-ink">myne</span>
+          </div>
+          <p className="microlabel hidden sm:block">Local · Private · Read-only</p>
+        </header>
 
-        <h1 className="text-4xl sm:text-5xl font-bold text-slate-100 tracking-tight mb-5 max-w-2xl leading-tight">
-          Know how you actually<br className="hidden sm:block" /> use AI.
-        </h1>
+        {/* ── Hero ─────────────────────────────────────────────────────────── */}
+        <section className="pb-20">
+          <p className="microlabel mb-6 rise-in">AI session analytics — for your eyes only</p>
+          <h1 className="font-display text-5xl sm:text-7xl text-ink leading-[1.05] tracking-tight mb-8 rise-in" style={{ animationDelay: '80ms' }}>
+            Know how you <em className="text-claude">actually</em><br />use AI.
+          </h1>
+          <p className="text-lg text-ink-dim max-w-xl leading-relaxed mb-10 rise-in" style={{ animationDelay: '160ms' }}>
+            Myne turns your Claude Code and Codex CLI session data into a clear
+            analytics dashboard — sessions, tokens, tools, commands, and more.
+            All parsed in your browser. Nothing leaves your machine.
+          </p>
 
-        <p className="text-lg text-slate-400 max-w-xl leading-relaxed mb-5">
-          Myne turns your Claude Code and Codex CLI session data into a clear analytics
-          dashboard — sessions, tokens, tools, commands, and more.
-        </p>
+          <div className="flex flex-wrap gap-2 rise-in" style={{ animationDelay: '240ms' }}>
+            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">no account</span>
+            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">no install</span>
+            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">free &amp; open source</span>
+          </div>
 
-        <p className="text-lg font-semibold mb-10 bg-gradient-to-r from-blue-300 via-violet-300 to-slate-200 bg-clip-text text-transparent">
-          Locally. Privately. Instantly.
-        </p>
+          {/* ── Agent cards ─────────────────────────────────────────────────── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-14 rise-in" style={{ animationDelay: '320ms' }}>
+            <AgentCard
+              href="/claude"
+              name="Claude Code"
+              org="Anthropic"
+              blurb="Session history, token usage, tool calls, MCP servers, and project breakdowns from"
+              path="~/.claude"
+              accent="claude"
+            />
+            <AgentCard
+              href="/codex"
+              name="Codex"
+              org="OpenAI"
+              blurb="Thread history, token usage, project activity, and model breakdowns from"
+              path="~/.codex"
+              accent="codex"
+            />
+          </div>
+        </section>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-          <span className="bg-slate-900 border border-slate-800 rounded-full px-3 py-1">
-            No account needed
-          </span>
-          <span className="bg-slate-900 border border-slate-800 rounded-full px-3 py-1">
-            Free &amp; open source
-          </span>
-        </div>
-
-        {/* ── Agent cards ────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 gap-5 w-full max-w-2xl mt-10">
-
-          {/* Claude Code tile */}
-          <Link
-            href="/claude"
-            className="group bg-slate-900 border border-slate-800 hover:border-blue-700/60 hover:bg-slate-800/60 rounded-2xl p-7 transition-all duration-200 text-left"
-          >
-            <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-700/40 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-600/30 transition-colors">
-                <svg className="w-6 h-6 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm1-13h-2v6l5.25 3.15.75-1.23-4-2.37V7z" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-slate-100 group-hover:text-white transition-colors">
-                  Claude Code
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">Anthropic</p>
-              </div>
-            </div>
-            <p className="text-sm text-slate-500 leading-relaxed mb-6">
-              Session history, token usage, tool calls, MCP servers, and project breakdowns from{' '}
-              <span className="font-mono text-slate-600">~/.claude</span>
-            </p>
-            <div className="flex items-center gap-2 text-sm text-blue-400 font-medium group-hover:gap-3 transition-all">
-              <span>Open monitor</span>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </div>
-          </Link>
-
-          {/* Codex tile */}
-          <Link
-            href="/codex"
-            className="group bg-slate-900 border border-slate-800 hover:border-green-700/60 hover:bg-slate-800/60 rounded-2xl p-7 transition-all duration-200 text-left"
-          >
-            <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-green-600/20 border border-green-700/40 flex items-center justify-center flex-shrink-0 group-hover:bg-green-600/30 transition-colors">
-                <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-slate-100 group-hover:text-white transition-colors">
-                  Codex
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">OpenAI</p>
-              </div>
-            </div>
-            <p className="text-sm text-slate-500 leading-relaxed mb-6">
-              Thread history, token usage, project activity, and model breakdowns from{' '}
-              <span className="font-mono text-slate-600">~/.codex</span>
-            </p>
-            <div className="flex items-center gap-2 text-sm text-green-400 font-medium group-hover:gap-3 transition-all">
-              <span>Open monitor</span>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </div>
-          </Link>
-
-        </div>
-      </section>
-
-      {/* ── Section divider ───────────────────────────────────────────────────── */}
-      <div className="border-t border-slate-900 mx-8 mb-20" />
-
-      {/* ── Value props ───────────────────────────────────────────────────────── */}
-      <section className="px-8 pb-20 max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <ValueCard
-            icon={<LockIcon />}
-            title="100% local"
-            description="All processing happens in your browser via the File System Access API. Your session data never touches a server."
-          />
-          <ValueCard
-            icon={<ActivityIcon />}
-            title="Live + historical"
-            description="See active sessions in real time alongside your full history — token spend, tool usage, and daily patterns over time."
-          />
-          <ValueCard
-            icon={<AgentsIcon />}
-            title="Claude Code & Codex"
-            description="Unified dashboard for both Anthropic Claude Code and OpenAI Codex CLI session data, side by side."
-          />
-        </div>
-      </section>
-
-      {/* ── How it works ──────────────────────────────────────────────────────── */}
-      <section className="px-8 pb-20 max-w-4xl mx-auto">
-        <h2 className="text-base font-semibold text-slate-400 uppercase tracking-wider text-center mb-12">
-          How it works
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 relative">
-          {/* Connecting line — sm+ only */}
-          <div className="hidden sm:block absolute top-5 left-[16%] right-[16%] h-px bg-slate-800" />
-          <StepCard
-            number={1}
+        {/* ── How it works ─────────────────────────────────────────────────── */}
+        <section className="pb-20">
+          <p className="microlabel mb-2">How it works</p>
+          <LedgerRow
+            index="01"
             title="Open in Chrome or Edge"
             description="Navigate to myne.r16ilabs.com. No install, no extension, no account required."
           />
-          <StepCard
-            number={2}
+          <LedgerRow
+            index="02"
             title="Grant folder access"
             description="Click 'Open monitor' and select your ~/.claude or ~/.codex folder. Your permission is remembered."
           />
-          <StepCard
-            number={3}
+          <LedgerRow
+            index="03"
             title="See your analytics"
             description="Myne reads and parses your session files instantly. Refresh anytime to catch up."
           />
-        </div>
-      </section>
+          <div className="border-t border-line" />
+        </section>
 
-      {/* ── What you'll see ────────────────────────────────────────────────────── */}
-      <section className="px-8 pb-20 max-w-4xl mx-auto">
-        <h2 className="text-base font-semibold text-slate-400 uppercase tracking-wider text-center mb-8">
-          What you&apos;ll see
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <FeatureChip icon={<ClockIcon />} label="Sessions & durations" />
-          <FeatureChip icon={<ZapIcon />} label="Token usage & model breakdown" />
-          <FeatureChip icon={<ToolIcon />} label="Tool & MCP server usage" />
-          <FeatureChip icon={<TerminalIcon />} label="Shell command patterns" />
-          <FeatureChip icon={<FolderIcon />} label="Project breakdowns" />
-          <FeatureChip icon={<ChartIcon />} label="Hourly activity charts" />
-        </div>
-      </section>
-
-      {/* ── Privacy callout ────────────────────────────────────────────────────── */}
-      <section className="px-8 pb-20 max-w-2xl mx-auto">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-5">
-            <ShieldIcon />
+        {/* ── What you'll see ──────────────────────────────────────────────── */}
+        <section className="pb-20">
+          <p className="microlabel mb-6">What you&apos;ll see</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 border-t border-l border-line">
+            {[
+              'Sessions & durations',
+              'Token usage & models',
+              'Tool & MCP usage',
+              'Shell command patterns',
+              'Project breakdowns',
+              'Hourly activity charts',
+            ].map(label => (
+              <div key={label} className="border-b border-r border-line px-4 py-4">
+                <span className="text-sm text-ink-dim">{label}</span>
+              </div>
+            ))}
           </div>
-          <h3 className="text-base font-semibold text-slate-100 mb-3">
-            Your data never leaves your browser
-          </h3>
-          <p className="text-sm text-slate-500 leading-relaxed max-w-sm mx-auto">
-            Myne uses the browser&apos;s File System Access API to read your local session
-            files directly — no uploads, no servers, no cloud sync. It is strictly
-            read-only and never modifies your agent data.
-          </p>
-        </div>
-      </section>
+        </section>
 
-      {/* ── Footer ────────────────────────────────────────────────────────────── */}
-      <footer className="border-t border-slate-900 py-8 px-8">
-        <div className="flex items-center justify-center gap-6 text-xs text-slate-600">
-          <span>MIT License</span>
-          <span>Built by r16i labs</span>
-        </div>
-      </footer>
+        {/* ── Privacy note ─────────────────────────────────────────────────── */}
+        <section className="pb-24">
+          <div className="card p-8 sm:flex items-baseline gap-10">
+            <p className="microlabel flex-shrink-0 mb-3 sm:mb-0">Privacy</p>
+            <div>
+              <h3 className="font-display text-xl text-ink mb-2">
+                Your data never leaves your browser.
+              </h3>
+              <p className="text-sm text-ink-dim leading-relaxed max-w-lg">
+                Myne uses the browser&apos;s File System Access API to read your local
+                session files directly — no uploads, no servers, no cloud sync. It is
+                strictly read-only and never modifies your agent data.
+              </p>
+            </div>
+          </div>
+        </section>
 
+        {/* ── Footer ───────────────────────────────────────────────────────── */}
+        <footer className="border-t border-line py-8 flex items-center justify-between">
+          <span className="font-mono text-[11px] text-ink-faint">MIT License</span>
+          <span className="font-mono text-[11px] text-ink-faint">Built by r16i labs</span>
+        </footer>
+
+      </div>
     </div>
   )
 }

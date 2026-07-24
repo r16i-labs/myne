@@ -110,7 +110,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [claude, setClaude] = useState<ClaudeState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [cowork, setCowork] = useState<CoworkState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [codex, setCodex] = useState<CodexState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null, _loaded: null })
-  const [fsSupported] = useState(() => isFSAccessSupported())
+  // Start optimistic so SSR HTML and the first client render agree (avoids a
+  // hydration mismatch); the real capability check runs after mount. In
+  // unsupported browsers the gated effects no-op harmlessly on the first pass.
+  const [fsSupported, setFsSupported] = useState(true)
+  useEffect(() => {
+    setFsSupported(isFSAccessSupported())
+  }, [])
 
   // Restore handles from IndexedDB on mount
   useEffect(() => {

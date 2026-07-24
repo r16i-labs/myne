@@ -4,47 +4,51 @@ import { useState, useEffect } from 'react'
 import { useData } from '@/contexts/DataContext'
 import type { ShellCommandsData, ShellCommandCategory, ShellCommandPattern } from '@/lib/types'
 import { formatNumber } from '@/lib/utils'
+import { chart } from '@/lib/theme'
 
-const CATEGORY_META: Record<string, { label: string; color: string; icon: string }> = {
-  'file-read':      { label: 'File Read',     color: '#3b82f6', icon: '📄' },
-  'search':         { label: 'Search',         color: '#06b6d4', icon: '🔍' },
-  'git':            { label: 'Git',            color: '#f59e0b', icon: '🌿' },
-  'package':        { label: 'Package Mgmt',   color: '#8b5cf6', icon: '📦' },
-  'script':         { label: 'Script / REPL',  color: '#10b981', icon: '🐍' },
-  'build':          { label: 'Build / Test',   color: '#ec4899', icon: '🔨' },
-  'text-transform': { label: 'Text Transform', color: '#f97316', icon: '✂️'  },
-  'other':          { label: 'Other',          color: '#64748b', icon: '⚙️'  },
+const CATEGORY_META: Record<string, { label: string; color: string }> = {
+  'file-read':      { label: 'File Read',      color: chart.series[3] },
+  'search':         { label: 'Search',         color: chart.series[2] },
+  'git':            { label: 'Git',            color: chart.series[0] },
+  'package':        { label: 'Package Mgmt',   color: chart.series[4] },
+  'script':         { label: 'Script / REPL',  color: chart.series[1] },
+  'build':          { label: 'Build / Test',   color: chart.series[5] },
+  'text-transform': { label: 'Text Transform', color: chart.series[2] },
+  'other':          { label: 'Other',          color: chart.axis },
 }
-function catColor(name: string) { return CATEGORY_META[name]?.color ?? '#64748b' }
+function catColor(name: string) { return CATEGORY_META[name]?.color ?? chart.axis }
 function catLabel(name: string) { return CATEGORY_META[name]?.label ?? name }
-function catIcon(name: string)  { return CATEGORY_META[name]?.icon  ?? '⚙️' }
 
 function CategoryBadge({ name }: { name: string }) {
   const color = catColor(name)
-  return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium" style={{ backgroundColor: `${color}18`, color, border: `1px solid ${color}30` }}>{catIcon(name)} {catLabel(name)}</span>
+  return (
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line">
+      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+      {catLabel(name)}
+    </span>
+  )
 }
 
 function ToolBadge({ name }: { name: string }) {
-  return <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">{name}</span>
+  return <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded border bg-claude/10 text-claude border-claude/25">{name}</span>
 }
 
 function CategoryCard({ cat, total }: { cat: ShellCommandCategory; total: number }) {
   const pct = total > 0 ? (cat.count / total) * 100 : 0
   const color = catColor(cat.name)
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 flex items-center gap-3">
-      <div className="w-9 h-9 rounded-lg flex items-center justify-center text-lg flex-shrink-0" style={{ backgroundColor: `${color}18`, border: `1px solid ${color}30` }}>{catIcon(cat.name)}</div>
+    <div className="card px-4 py-3 flex items-center gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-slate-500 leading-none">{catLabel(cat.name)}</p>
-        <p className="text-lg font-bold tabular-nums mt-0.5" style={{ color }}>{formatNumber(cat.count)}</p>
-        <div className="flex items-center gap-2 mt-1">
-          <div className="flex-1 bg-slate-800 rounded-full h-1"><div className="h-1 rounded-full" style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.6 }} /></div>
-          <span className="text-xs text-slate-600 tabular-nums">{pct.toFixed(1)}%</span>
+        <p className="microlabel">{catLabel(cat.name)}</p>
+        <p className="mt-1.5 font-mono text-lg text-ink tabular-nums">{formatNumber(cat.count)}</p>
+        <div className="flex items-center gap-2 mt-1.5">
+          <div className="flex-1 bg-overlay h-1"><div className="h-1" style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.6 }} /></div>
+          <span className="text-xs text-ink-faint font-mono tabular-nums">{pct.toFixed(1)}%</span>
         </div>
       </div>
       <div className="text-right flex-shrink-0">
-        <p className="text-lg font-bold text-slate-400 tabular-nums">{cat.commands}</p>
-        <p className="text-xs text-slate-600">cmds</p>
+        <p className="font-mono text-lg text-ink-dim tabular-nums">{cat.commands}</p>
+        <p className="text-xs text-ink-faint">cmds</p>
       </div>
     </div>
   )
@@ -68,46 +72,46 @@ function PatternsTable({ patterns, maxCount }: { patterns: ShellCommandPattern[]
     .sort((a, b) => sort === 'count' ? b.count - a.count : sort === 'sessionCount' ? b.sessionCount - a.sessionCount : a.baseCmd.localeCompare(b.baseCmd))
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800 flex-wrap">
+    <div className="card overflow-hidden">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-line flex-wrap">
         <div className="relative flex-1 min-w-48 max-w-xs">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          <input type="text" placeholder="Filter commands…" value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500" />
+          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <input type="text" placeholder="Filter commands…" value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-1.5 bg-card border border-line rounded text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong" />
         </div>
         <div className="flex gap-1 flex-wrap">
-          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-1 rounded text-xs transition-colors ${filterCat === 'all' ? 'bg-slate-700 text-slate-100' : 'text-slate-500 hover:text-slate-300'}`}>All</button>
-          {categories.map(c => <button key={c} onClick={() => setFilterCat(c)} className={`px-2.5 py-1 rounded text-xs transition-colors flex items-center gap-1 ${filterCat === c ? 'bg-slate-700 text-slate-100' : 'text-slate-500 hover:text-slate-300'}`}>{catIcon(c)} {catLabel(c)}</button>)}
+          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-1 rounded font-mono text-[11px] transition-colors ${filterCat === 'all' ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
+          {categories.map(c => <button key={c} onClick={() => setFilterCat(c)} className={`px-2.5 py-1 rounded font-mono text-[11px] transition-colors ${filterCat === c ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>{catLabel(c)}</button>)}
         </div>
-        <div className="flex gap-0.5 ml-auto bg-slate-800 rounded-lg p-0.5">
-          {(['count', 'sessionCount', 'baseCmd'] as SortKey[]).map(k => (
-            <button key={k} onClick={() => setSort(k)} className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${sort === k ? 'bg-slate-700 text-slate-100' : 'text-slate-500 hover:text-slate-300'}`}>
+        <div className="flex ml-auto border border-line rounded overflow-hidden">
+          {(['count', 'sessionCount', 'baseCmd'] as SortKey[]).map((k, i) => (
+            <button key={k} onClick={() => setSort(k)} className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${i > 0 ? 'border-l border-line' : ''} ${sort === k ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim hover:bg-overlay/50'}`}>
               {k === 'count' ? 'By calls' : k === 'sessionCount' ? 'By sessions' : 'A–Z'}
             </button>
           ))}
         </div>
       </div>
       <table className="w-full text-sm">
-        <thead><tr className="border-b border-slate-800">{['Command', 'Tool', 'Category', 'Calls', 'Sessions', 'Example args'].map(h => <th key={h} className={`py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider ${['Calls', 'Sessions'].includes(h) ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-slate-800/50">
+        <thead><tr className="bg-raised border-b border-line">{['Command', 'Tool', 'Category', 'Calls', 'Sessions', 'Example args'].map(h => <th key={h} className={`py-3 px-4 microlabel ${['Calls', 'Sessions'].includes(h) ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+        <tbody className="divide-y divide-line">
           {filtered.length === 0 ? (
-            <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-600">No commands match your filter</td></tr>
+            <tr><td colSpan={6} className="py-10 text-center"><span className="microlabel">No commands match your filter</span></td></tr>
           ) : filtered.map((p, i) => {
             const pct = maxCount > 0 ? (p.count / maxCount) * 100 : 0
             const color = catColor(p.category)
             return (
-              <tr key={`${p.toolName}:${p.baseCmd}:${p.subCmd ?? ''}:${i}`} className="hover:bg-slate-800/30 transition-colors">
-                <td className="py-3 px-4"><span className="font-mono text-sm font-semibold text-slate-200">{p.baseCmd}</span>{p.subCmd && <span className="font-mono text-sm text-slate-400 ml-1">{p.subCmd}</span>}</td>
+              <tr key={`${p.toolName}:${p.baseCmd}:${p.subCmd ?? ''}:${i}`} className="hover:bg-overlay/60 transition-colors">
+                <td className="py-3 px-4"><span className="font-mono text-sm text-ink">{p.baseCmd}</span>{p.subCmd && <span className="font-mono text-sm text-ink-dim ml-1">{p.subCmd}</span>}</td>
                 <td className="py-3 px-4"><ToolBadge name={p.toolName} /></td>
                 <td className="py-3 px-4"><CategoryBadge name={p.category} /></td>
-                <td className="py-3 px-4"><div className="flex items-center justify-end gap-2"><div className="w-20 bg-slate-800 rounded-full h-1.5"><div className="h-1.5 rounded-full" style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.75 }} /></div><span className="text-sm tabular-nums text-slate-300 w-10 text-right">{formatNumber(p.count)}</span></div></td>
-                <td className="py-3 px-4 text-sm tabular-nums text-slate-500 text-right">{p.sessionCount}</td>
-                <td className="py-3 px-4 max-w-xs">{p.exampleArgs ? <span className="font-mono text-xs text-slate-600 truncate block" title={p.exampleArgs}>{p.exampleArgs}</span> : <span className="text-slate-700 text-xs italic">—</span>}</td>
+                <td className="py-3 px-4"><div className="flex items-center justify-end gap-2"><div className="w-20 bg-overlay h-1"><div className="h-1" style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.75 }} /></div><span className="text-sm font-mono tabular-nums text-ink-dim w-10 text-right">{formatNumber(p.count)}</span></div></td>
+                <td className="py-3 px-4 text-sm font-mono tabular-nums text-ink-faint text-right">{p.sessionCount}</td>
+                <td className="py-3 px-4 max-w-xs">{p.exampleArgs ? <span className="font-mono text-xs text-ink-faint truncate block" title={p.exampleArgs}>{p.exampleArgs}</span> : <span className="text-ink-faint text-xs italic">—</span>}</td>
               </tr>
             )
           })}
         </tbody>
       </table>
-      <div className="px-4 py-2.5 border-t border-slate-800 text-xs text-slate-600">
+      <div className="px-4 py-2.5 border-t border-line text-xs text-ink-faint font-mono tabular-nums">
         {filtered.length} pattern{filtered.length !== 1 ? 's' : ''}{filterCat !== 'all' || search ? ` (filtered from ${patterns.length})` : ''}
       </div>
     </div>
@@ -129,8 +133,8 @@ export default function ClaudeCommandsPage() {
     return (
       <div className="p-8 flex items-center justify-center min-h-64">
         <div className="text-center">
-          <div className="inline-block w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 mt-3">Analyzing Bash commands…</p>
+          <div className="inline-block w-5 h-5 border border-claude border-t-transparent rounded-full animate-spin" />
+          <p className="microlabel mt-4">Analyzing Bash commands…</p>
         </div>
       </div>
     )
@@ -145,28 +149,33 @@ export default function ClaudeCommandsPage() {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-xl font-semibold text-slate-100">Bash Commands</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Bash tool usage patterns across all Claude Code sessions</p>
+        <h1 className="font-display text-3xl text-ink">Bash Commands</h1>
+        <p className="text-sm text-ink-dim mt-1">Bash tool usage patterns across all Claude Code sessions</p>
       </div>
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
           { label: 'Total calls', value: formatNumber(bashTotal), sub: 'Bash tool invocations' },
           { label: 'Unique commands', value: data.uniqueBaseCommands, sub: `${data.patterns.length} distinct patterns` },
           { label: 'Top command', value: topCommand ? topCommand.baseCmd + (topCommand.subCmd ? ` ${topCommand.subCmd}` : '') : '—', sub: topCommand ? `${formatNumber(topCommand.count)} calls` : '' },
-          { label: 'Top category', value: topCategory ? catLabel(topCategory.name) : '—', sub: topCategory ? `${formatNumber(topCategory.count)} calls · ${topCategory.commands} cmds` : '', color: topCategory ? catColor(topCategory.name) : undefined },
+          { label: 'Top category', value: topCategory ? catLabel(topCategory.name) : '—', sub: topCategory ? `${formatNumber(topCategory.count)} calls · ${topCategory.commands} cmds` : '' },
         ].map(s => (
-          <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-4">
-            <p className="text-xs text-slate-600 uppercase tracking-wider mb-2">{s.label}</p>
-            <p className="text-2xl font-bold tabular-nums truncate font-mono" style={{ color: s.color ?? '#f1f5f9' }}>{s.value}</p>
-            {s.sub && <p className="text-xs text-slate-600 mt-1">{s.sub}</p>}
+          <div key={s.label} className="card p-5">
+            <p className="microlabel">{s.label}</p>
+            <p className="mt-3 font-mono text-2xl text-ink tabular-nums leading-none truncate">{s.value}</p>
+            {s.sub && <p className="mt-2.5 text-xs text-ink-faint font-mono tabular-nums">{s.sub}</p>}
           </div>
         ))}
       </div>
       {data.categories.length > 0 && (
         <>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
-            <h2 className="text-sm font-medium text-slate-300 mb-3">Category breakdown</h2>
-            <div><div className="flex h-3 rounded-full overflow-hidden gap-px">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; if (pct < 0.5) return null; return <div key={cat.name} style={{ width: `${pct}%`, backgroundColor: catColor(cat.name) }} title={`${catLabel(cat.name)}: ${cat.count.toLocaleString()} calls`} /> })}</div><div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; return <div key={cat.name} className="flex items-center gap-1.5 text-xs text-slate-500"><span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: catColor(cat.name) }} /><span className="text-slate-400">{catLabel(cat.name)}</span><span className="tabular-nums text-slate-600">{pct.toFixed(1)}%</span></div> })}</div></div>
+          <div className="card mb-6">
+            <div className="px-5 py-3.5 border-b border-line">
+              <h2 className="microlabel">Category breakdown</h2>
+            </div>
+            <div className="p-5">
+              <div className="flex h-2 overflow-hidden gap-px">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; if (pct < 0.5) return null; return <div key={cat.name} style={{ width: `${pct}%`, backgroundColor: catColor(cat.name), opacity: 0.8 }} title={`${catLabel(cat.name)}: ${cat.count.toLocaleString()} calls`} /> })}</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; return <div key={cat.name} className="flex items-center gap-1.5 text-xs"><span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: catColor(cat.name) }} /><span className="text-ink-dim">{catLabel(cat.name)}</span><span className="font-mono tabular-nums text-ink-faint">{pct.toFixed(1)}%</span></div> })}</div>
+            </div>
           </div>
           <div className="grid grid-cols-4 gap-3 mb-6">{data.categories.map(cat => <CategoryCard key={cat.name} cat={cat} total={data.totalCommands} />)}</div>
         </>

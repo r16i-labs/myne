@@ -14,10 +14,13 @@ import {
 } from 'recharts'
 import type { DayStats } from '@/lib/types'
 import { formatNumber } from '@/lib/utils'
+import { chart } from '@/lib/theme'
 
 interface ActivityChartProps {
   data: DayStats[]
 }
+
+const TICK = { fontSize: 11, fill: chart.axis, fontFamily: 'var(--font-mono)' }
 
 const CustomTooltip = ({ active, payload, label }: {
   active?: boolean
@@ -26,11 +29,11 @@ const CustomTooltip = ({ active, payload, label }: {
 }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs shadow-lg">
-      <p className="text-slate-400 mb-1">{label}</p>
+    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+      <p className="text-ink-faint mb-1">{label}</p>
       {payload.map(p => (
         <p key={p.name} style={{ color: p.color }}>
-          {p.name}: <span className="font-semibold tabular-nums">{formatNumber(p.value)}</span>
+          {p.name}: <span className="tabular-nums">{formatNumber(p.value)}</span>
         </p>
       ))}
     </div>
@@ -42,7 +45,7 @@ export default function ActivityChart({ data }: ActivityChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-64 bg-slate-800/30 rounded-lg animate-pulse" />
+    return <div className="h-64 bg-overlay/40 rounded animate-pulse" />
   }
 
   // Show last 30 days, format dates
@@ -55,17 +58,17 @@ export default function ActivityChart({ data }: ActivityChartProps) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <ComposedChart data={formatted} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+        <CartesianGrid stroke={chart.grid} vertical={false} />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 11, fill: '#64748b' }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           interval="preserveStartEnd"
         />
         <YAxis
           yAxisId="left"
-          tick={{ fontSize: 11, fill: '#64748b' }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           width={28}
@@ -73,34 +76,34 @@ export default function ActivityChart({ data }: ActivityChartProps) {
         <YAxis
           yAxisId="right"
           orientation="right"
-          tick={{ fontSize: 11, fill: '#64748b' }}
+          tick={TICK}
           axisLine={false}
           tickLine={false}
           width={40}
           tickFormatter={v => formatNumber(v)}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148,163,184,0.05)' }} />
+        <Tooltip content={<CustomTooltip />} cursor={{ fill: chart.grid, fillOpacity: 0.35 }} />
         <Legend
-          wrapperStyle={{ fontSize: 11, color: '#94a3b8', paddingTop: 8 }}
+          wrapperStyle={{ fontSize: 11, color: chart.axis, fontFamily: 'var(--font-mono)', paddingTop: 8 }}
         />
         <Bar
           yAxisId="left"
           dataKey="count"
           name="Sessions"
-          fill="#3b82f6"
-          radius={[3, 3, 0, 0]}
+          fill={chart.claude}
+          radius={[2, 2, 0, 0]}
           maxBarSize={24}
-          opacity={0.85}
+          opacity={0.9}
         />
         <Line
           yAxisId="right"
           type="monotone"
           dataKey="tokens"
           name="Tokens"
-          stroke="#8b5cf6"
+          stroke={chart.series[1]}
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 4, fill: '#8b5cf6' }}
+          activeDot={{ r: 4, fill: chart.series[1] }}
         />
       </ComposedChart>
     </ResponsiveContainer>

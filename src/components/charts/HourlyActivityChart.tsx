@@ -5,6 +5,7 @@ import {
   Tooltip, ResponsiveContainer, Cell,
 } from 'recharts'
 import { formatNumber } from '@/lib/utils'
+import { chart } from '@/lib/theme'
 
 // 6 am → 5 am wrap-around order
 const HOUR_ORDER = Array.from({ length: 24 }, (_, i) => (i + 6) % 24)
@@ -20,7 +21,7 @@ interface Props {
   accentColor?: string
 }
 
-export default function HourlyActivityChart({ data, accentColor = '#3b82f6' }: Props) {
+export default function HourlyActivityChart({ data, accentColor = chart.claude }: Props) {
   const countByHour: Record<number, number> = {}
   for (const d of data) countByHour[d.hour] = d.count
 
@@ -35,30 +36,30 @@ export default function HourlyActivityChart({ data, accentColor = '#3b82f6' }: P
   return (
     <ResponsiveContainer width="100%" height={160}>
       <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barSize={9}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+        <CartesianGrid stroke={chart.grid} vertical={false} />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 10, fill: '#64748b' }}
+          tick={{ fontSize: 11, fill: chart.axis, fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
           interval={2}
         />
         <YAxis
-          tick={{ fontSize: 10, fill: '#64748b' }}
+          tick={{ fontSize: 11, fill: chart.axis, fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
           width={28}
           tickFormatter={(v: number) => formatNumber(v)}
         />
         <Tooltip
-          cursor={{ fill: 'rgba(148,163,184,0.04)' }}
+          cursor={{ fill: chart.grid, fillOpacity: 0.35 }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const d = payload[0].payload as { label: string; count: number }
             return (
-              <div className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs shadow-lg">
-                <p className="text-slate-400 mb-0.5">{d.label}</p>
-                <p className="text-slate-200 font-semibold tabular-nums">{d.count} sessions</p>
+              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+                <p className="text-ink-faint mb-0.5">{d.label}</p>
+                <p className="text-ink tabular-nums">{d.count} sessions</p>
               </div>
             )
           }}

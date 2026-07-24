@@ -1,10 +1,27 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { IBM_Plex_Sans, IBM_Plex_Mono, Instrument_Serif } from 'next/font/google'
 import './globals.css'
 import { DataProvider } from '@/contexts/DataContext'
 import PosthogProvider from './PosthogProvider'
 
-const inter = Inter({ subsets: ['latin'] })
+const plexSans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
+})
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+})
 
 export const metadata: Metadata = {
   title: {
@@ -44,8 +61,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} bg-[#0b0f1a] text-slate-100 min-h-screen`}>
+    <html lang="en" className={`dark ${plexSans.variable} ${plexMono.variable} ${instrumentSerif.variable}`}>
+      <body className="font-sans bg-canvas text-ink min-h-screen antialiased">
         <PosthogProvider>
           <DataProvider>
             {children}

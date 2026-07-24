@@ -40,11 +40,11 @@ export default function CodexProjectDetailPage({ params }: Props) {
   if (sessions.length === 0) {
     return (
       <div className="p-8">
-        <Link href="/codex/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        <Link href="/codex/projects" className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors">
+          <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           Projects
         </Link>
-        <p className="text-slate-500">Project not found.</p>
+        <p className="text-sm text-ink-dim">Project not found.</p>
       </div>
     )
   }
@@ -53,20 +53,20 @@ export default function CodexProjectDetailPage({ params }: Props) {
     <div className="p-8">
       <Link
         href="/codex/projects"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+        <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
         Projects
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-slate-100">{projectName}</h1>
-        <p className="text-xs text-slate-600 font-mono mt-1">{projectPath}</p>
+        <h1 className="font-display text-3xl text-ink">{projectName}</h1>
+        <p className="text-xs text-ink-faint font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
           {allModels.map(m => (
-            <span key={m} className="text-xs px-2.5 py-1 rounded-full font-medium bg-green-900/50 text-green-300">
+            <span key={m} className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
               {m}
             </span>
           ))}
@@ -80,42 +80,42 @@ export default function CodexProjectDetailPage({ params }: Props) {
           { label: 'Avg tokens', value: formatNumber(Math.round(totalTokens / sessions.length)) },
           { label: 'Last active', value: relativeTime(lastActive) },
         ].map(stat => (
-          <div key={stat.label} className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-4">
-            <p className="text-xs text-slate-600 uppercase tracking-wider mb-2">{stat.label}</p>
-            <p className="text-2xl font-bold text-slate-100 tabular-nums">{stat.value}</p>
+          <div key={stat.label} className="card p-5">
+            <p className="microlabel">{stat.label}</p>
+            <p className="mt-3 font-mono text-2xl text-ink tabular-nums leading-none">{stat.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-medium text-slate-300">Sessions</h2>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Sessions</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-800">
+              <tr className="border-b border-line bg-raised">
                 {['First message', 'When', 'Model', 'Tokens', 'Duration'].map(h => (
-                  <th key={h} className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">{h}</th>
+                  <th key={h} className="text-left py-3 px-4 microlabel font-normal">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/50">
+            <tbody className="divide-y divide-line">
               {sessions.map(session => (
-                <tr key={session.id} className="hover:bg-slate-800/40 transition-colors cursor-pointer">
+                <tr key={session.id} className="hover:bg-overlay/60 transition-colors cursor-pointer">
                   <td className="py-3 px-4 max-w-xs">
                     <Link href={`/codex/sessions/${session.id}`} className="block">
-                      <p className="text-slate-300 line-clamp-1">
-                        {session.firstUserMessage || <span className="text-slate-600 italic">empty session</span>}
+                      <p className="text-ink-dim line-clamp-1">
+                        {session.firstUserMessage || <span className="text-ink-faint italic">empty session</span>}
                       </p>
                     </Link>
                   </td>
-                  <td className="py-3 px-4 text-slate-500 whitespace-nowrap text-xs">{relativeTime(session.createdAt)}</td>
+                  <td className="py-3 px-4 text-ink-faint font-mono tabular-nums whitespace-nowrap text-xs">{relativeTime(session.createdAt)}</td>
                   <td className="py-3 px-4">
-                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">{session.model}</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">{session.model}</span>
                   </td>
-                  <td className="py-3 px-4 text-slate-400 tabular-nums text-right">{formatNumber(session.tokensUsed)}</td>
-                  <td className="py-3 px-4 text-slate-500 text-xs whitespace-nowrap text-right">{formatDurationMs(session.durationMs)}</td>
+                  <td className="py-3 px-4 text-ink-dim font-mono tabular-nums text-right">{formatNumber(session.tokensUsed)}</td>
+                  <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">{formatDurationMs(session.durationMs)}</td>
                 </tr>
               ))}
             </tbody>

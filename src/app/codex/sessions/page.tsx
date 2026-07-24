@@ -41,9 +41,9 @@ export default function CodexSessionsPage() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">Sessions</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {sessions.length} session{sessions.length !== 1 ? 's' : ''}
+          <h1 className="font-display text-3xl text-ink">Sessions</h1>
+          <p className="text-sm text-ink-dim mt-1">
+            <span className="font-mono tabular-nums">{sessions.length}</span> session{sessions.length !== 1 ? 's' : ''}
             {search ? ` matching "${search}"` : ' across all projects'}
           </p>
         </div>
@@ -51,51 +51,54 @@ export default function CodexSessionsPage() {
 
       <div className="mb-6">
         <div className="relative max-w-md">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
-            fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-faint"
+            fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             type="text"
             placeholder="Search sessions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/30"
+            className="w-full pl-9 pr-4 bg-card border border-line rounded px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong"
           />
           {search && (
             <button onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink-dim transition-colors">
               ✕
             </button>
           )}
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div className="card overflow-hidden">
         {sessions.length === 0 ? (
-          <div className="py-12 text-center text-slate-500 text-sm">No sessions found</div>
+          <div className="py-12 text-center">
+            <p className="microlabel">No sessions found</p>
+            <p className="text-sm text-ink-dim mt-2">Try a different search term</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-800">
+                <tr className="border-b border-line bg-raised">
                   {['Project', 'First message', 'When', 'Model', 'Turns', 'Compactions', 'Tokens', 'Duration'].map(h => (
-                    <th key={h} className={`py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider ${['Turns', 'Compactions', 'Tokens', 'Duration'].includes(h) ? 'text-right' : 'text-left'}`}>
+                    <th key={h} className={`py-3 px-4 microlabel font-normal ${['Turns', 'Compactions', 'Tokens', 'Duration'].includes(h) ? 'text-right' : 'text-left'}`}>
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/50">
+              <tbody className="divide-y divide-line">
                 {sessions.map(session => (
-                  <tr key={session.id} className="hover:bg-slate-800/40 transition-colors cursor-pointer">
+                  <tr key={session.id} className="hover:bg-overlay/60 transition-colors cursor-pointer">
                     <td className="py-3 px-4">
                       <Link href={`/codex/sessions/${session.id}`} className="block">
-                        <span className="text-green-400/80 text-xs font-mono">
+                        <span className="text-codex text-xs font-mono">
                           {projectShortName(session.cwd)}
                         </span>
                         {session.gitBranch && (
-                          <span className="text-xs text-slate-600 font-mono block mt-0.5">
+                          <span className="text-xs text-ink-faint font-mono block mt-0.5">
                             {session.gitBranch}
                           </span>
                         )}
@@ -103,33 +106,33 @@ export default function CodexSessionsPage() {
                     </td>
                     <td className="py-3 px-4 max-w-xs">
                       <Link href={`/codex/sessions/${session.id}`} className="block">
-                        <p className="text-slate-300 line-clamp-1">
+                        <p className="text-ink-dim line-clamp-1">
                           {session.firstUserMessage || (
-                            <span className="text-slate-600 italic">empty session</span>
+                            <span className="text-ink-faint italic">empty session</span>
                           )}
                         </p>
                       </Link>
                     </td>
-                    <td className="py-3 px-4 text-slate-500 whitespace-nowrap text-xs">
+                    <td className="py-3 px-4 text-ink-faint font-mono tabular-nums whitespace-nowrap text-xs">
                       {relativeTime(session.createdAt)}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300">
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
                         {session.model}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-400 tabular-nums text-right">
+                    <td className="py-3 px-4 text-ink-dim font-mono tabular-nums text-right">
                       {session.userTurns}
                     </td>
-                    <td className="py-3 px-4 tabular-nums text-right text-slate-400">
+                    <td className="py-3 px-4 font-mono tabular-nums text-right text-ink-dim">
                       {session.compactions > 0 ? session.compactions : (
-                        <span className="text-slate-700">—</span>
+                        <span className="text-ink-faint">—</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-slate-400 tabular-nums text-right">
+                    <td className="py-3 px-4 text-ink-dim font-mono tabular-nums text-right">
                       {formatNumber(session.tokensUsed)}
                     </td>
-                    <td className="py-3 px-4 text-slate-500 text-xs whitespace-nowrap text-right">
+                    <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">
                       {formatDurationMs(session.durationMs)}
                     </td>
                   </tr>

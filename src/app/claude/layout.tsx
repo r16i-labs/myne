@@ -26,8 +26,8 @@ export default function ClaudeLayout({ children }: { children: React.ReactNode }
         {claude.loading ? (
           <div className="p-8 flex items-center justify-center min-h-64">
             <div className="text-center">
-              <div className="inline-block w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-slate-500 mt-3">Loading Claude Code data…</p>
+              <div className="inline-block w-5 h-5 border border-claude border-t-transparent rounded-full animate-spin" />
+              <p className="microlabel mt-4">Loading Claude Code data…</p>
             </div>
           </div>
         ) : (

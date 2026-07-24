@@ -25,64 +25,52 @@ function TerminalBlock({
   const isLongOutput = (output?.length ?? 0) > 300
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-700/50 overflow-hidden text-xs font-mono">
+    <div className="mt-2 bg-overlay border border-line rounded overflow-hidden font-mono text-xs">
       {/* header */}
       <div
-        className="flex items-center gap-2 px-3 py-2 bg-slate-800 cursor-pointer select-none"
+        className="flex items-center gap-2 px-3 py-2 cursor-pointer select-none"
         onClick={() => setExpanded(v => !v)}
       >
-        <svg
-          className="w-3.5 h-3.5 text-green-400 flex-shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 9l3 3-3 3m5 0h3"
-          />
-        </svg>
-        <span className="font-semibold text-green-300">{name}</span>
+        <span className="microlabel">tool</span>
+        <span className="text-ink">{name}</span>
         {workdir && (
-          <span className="text-slate-600 truncate max-w-xs">
+          <span className="text-ink-faint truncate max-w-xs">
             {workdir.replace(/^\/Users\/[^/]+/, '~')}
           </span>
         )}
         <span className="ml-auto flex items-center gap-3">
           {inputTokens != null && (
-            <span className="text-slate-600 tabular-nums text-xs">
+            <span className="text-ink-faint tabular-nums text-xs">
               ↑{formatNumber(inputTokens)} ↓{formatNumber(outputTokens ?? 0)}
             </span>
           )}
           {timestamp && (
-            <span className="text-slate-600 tabular-nums text-xs">
+            <span className="text-ink-faint tabular-nums text-xs">
               {formatDateTime(timestamp)}
             </span>
           )}
         </span>
         {output !== undefined && output.length > 0 && (
-          <span className="text-slate-500">{expanded ? '▼' : '▶'}</span>
+          <span className="text-ink-faint">{expanded ? '▼' : '▶'}</span>
         )}
       </div>
 
       {/* command */}
       {cmd && (
-        <div className="px-3 py-2 bg-slate-900/70 text-slate-300 whitespace-pre-wrap break-all border-t border-slate-700/40">
+        <div className="px-3 py-2 text-ink-dim whitespace-pre-wrap break-all border-t border-line">
           {cmd}
         </div>
       )}
 
       {/* output */}
       {output !== undefined && expanded && (
-        <div className="px-3 py-2 bg-black/30 text-slate-400 whitespace-pre-wrap border-t border-slate-700/40 max-h-96 overflow-y-auto">
+        <div className="px-3 py-2 text-ink-dim whitespace-pre-wrap border-t border-line max-h-96 overflow-y-auto">
           {isLongOutput ? output.slice(0, 2000) + (output.length > 2000 ? '\n…[truncated]' : '') : output}
         </div>
       )}
       {output !== undefined && !expanded && (
         <div
-          className="px-3 py-1.5 text-slate-600 bg-black/20 border-t border-slate-700/30 cursor-pointer hover:text-slate-500"
+          className="px-3 py-1.5 text-ink-faint border-t border-line cursor-pointer hover:text-ink-dim transition-colors"
           onClick={() => setExpanded(true)}
         >
           {output.split('\n')[0].slice(0, 120) || '(empty output)'}
@@ -144,43 +132,32 @@ export default function CodexConversationView({ entries }: ConversationViewProps
         return (
           <div
             key={idx}
-            className={`flex gap-3 px-4 py-4 rounded-xl ${
-              isUser ? 'bg-slate-800/60' : 'bg-transparent'
+            className={`px-4 py-4 border-l-2 ${
+              isUser ? 'border-line' : 'border-codex/50'
             }`}
           >
-            {/* Avatar */}
-            <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 ${
-                isUser ? 'bg-slate-600 text-slate-200' : 'bg-green-700 text-white'
-              }`}
-            >
-              {isUser ? 'U' : 'C'}
+            {/* Header */}
+            <div className="flex items-center gap-2 mb-2">
+              <span className={`microlabel ${isUser ? '' : 'text-codex'}`}>
+                {isUser ? 'You' : 'Codex'}
+              </span>
+              <span className="ml-auto flex items-center gap-3">
+                {entry.inputTokens != null && (
+                  <span className="text-xs text-ink-faint font-mono tabular-nums">
+                    ↑{formatNumber(entry.inputTokens)} ↓{formatNumber(entry.outputTokens ?? 0)}
+                  </span>
+                )}
+                {entry.timestamp && (
+                  <span className="text-xs text-ink-faint font-mono tabular-nums">
+                    {formatDateTime(entry.timestamp)}
+                  </span>
+                )}
+              </span>
             </div>
 
             {/* Content */}
-            <div className="flex-1 min-w-0 overflow-hidden">
-              <div className="flex items-center gap-2 mb-2">
-                <span
-                  className={`text-xs font-semibold ${
-                    isUser ? 'text-slate-300' : 'text-green-400'
-                  }`}
-                >
-                  {isUser ? 'You' : 'Codex'}
-                </span>
-                <span className="ml-auto flex items-center gap-3">
-                  {entry.inputTokens != null && (
-                    <span className="text-xs text-slate-600 tabular-nums">
-                      ↑{formatNumber(entry.inputTokens)} ↓{formatNumber(entry.outputTokens ?? 0)}
-                    </span>
-                  )}
-                  {entry.timestamp && (
-                    <span className="text-xs text-slate-600 tabular-nums">
-                      {formatDateTime(entry.timestamp)}
-                    </span>
-                  )}
-                </span>
-              </div>
-              <p className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
+            <div className="min-w-0 overflow-hidden">
+              <p className="text-ink-dim text-sm whitespace-pre-wrap leading-relaxed">
                 {entry.text}
               </p>
             </div>

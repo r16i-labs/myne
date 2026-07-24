@@ -11,15 +11,11 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts'
+import { chart } from '@/lib/theme'
 
 interface ToolsChartProps {
   data: Array<{ name: string; count: number }>
 }
-
-const COLORS = [
-  '#3b82f6', '#06b6d4', '#8b5cf6', '#10b981',
-  '#f59e0b', '#ef4444', '#ec4899', '#84cc16',
-]
 
 const CustomTooltip = ({ active, payload }: {
   active?: boolean
@@ -27,8 +23,8 @@ const CustomTooltip = ({ active, payload }: {
 }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs shadow-lg">
-      <span className="text-slate-300 font-semibold">{payload[0].value.toLocaleString()} calls</span>
+    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+      <span className="text-ink tabular-nums">{payload[0].value.toLocaleString()} calls</span>
     </div>
   )
 }
@@ -38,7 +34,7 @@ export default function ToolsChart({ data }: ToolsChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-64 bg-slate-800/30 rounded-lg animate-pulse" />
+    return <div className="h-64 bg-overlay/40 rounded animate-pulse" />
   }
 
   const topTools = data.slice(0, 10)
@@ -51,26 +47,26 @@ export default function ToolsChart({ data }: ToolsChartProps) {
         data={topTools}
         margin={{ top: 0, right: 24, bottom: 0, left: 8 }}
       >
-        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+        <CartesianGrid stroke={chart.grid} horizontal={false} />
         <XAxis
           type="number"
-          tick={{ fontSize: 11, fill: '#64748b' }}
+          tick={{ fontSize: 11, fill: chart.axis, fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
           type="category"
           dataKey="name"
-          tick={{ fontSize: 12, fill: '#94a3b8' }}
+          tick={{ fontSize: 11, fill: chart.axis, fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
           width={96}
           interval={0}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148,163,184,0.05)' }} />
-        <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={18}>
+        <Tooltip content={<CustomTooltip />} cursor={{ fill: chart.grid, fillOpacity: 0.35 }} />
+        <Bar dataKey="count" radius={[0, 2, 2, 0]} maxBarSize={18}>
           {topTools.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
+            <Cell key={i} fill={chart.series[i % chart.series.length]} fillOpacity={0.9} />
           ))}
         </Bar>
       </BarChart>

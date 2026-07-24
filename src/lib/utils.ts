@@ -62,12 +62,12 @@ export function shortModelName(model: string): string {
   return model.split('-').slice(0, 2).join('-')
 }
 
-/** Tailwind classes for a model badge, colored by family. */
+/** Tailwind classes for a model badge, colored by family. Tokens per DESIGN.md. */
 export function modelBadgeClass(model: string): string {
-  if (model.includes('opus')) return 'bg-purple-900/50 text-purple-300'
-  if (model.includes('sonnet')) return 'bg-blue-900/50 text-blue-300'
-  if (model.includes('fable')) return 'bg-amber-900/50 text-amber-300'
-  return 'bg-slate-800 text-slate-400'
+  if (model.includes('opus')) return 'bg-cowork/10 text-cowork border-cowork/25'
+  if (model.includes('sonnet')) return 'bg-info/10 text-info border-info/25'
+  if (model.includes('fable')) return 'bg-warn/10 text-warn border-warn/25'
+  return 'bg-overlay text-ink-faint border-line'
 }
 
 export function projectDisplayName(projectPath: string): string {

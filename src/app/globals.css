@@ -2,13 +2,68 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ────────────────────────────────────────────────────────────────────────────
+   Design tokens — the single source of truth for the app's look.
+   Colors are RGB channel triplets so Tailwind alpha modifiers work
+   (e.g. bg-claude/15). Hex equivalents in comments. See DESIGN.md.
+   ──────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #0b0f1a;
+  /* Surfaces (darkest → lightest) */
+  --canvas: 20 18 16;        /* #141210 page background */
+  --raised: 25 22 18;        /* #191612 sidebar, table headers */
+  --card: 28 25 22;          /* #1c1916 cards, panels */
+  --overlay: 38 34 28;       /* #26221c hovers, chips, code blocks */
+
+  /* Lines */
+  --line: 45 40 33;          /* #2d2821 default borders */
+  --line-strong: 66 58 47;   /* #423a2f emphasis borders */
+
+  /* Ink */
+  --ink: 234 228 216;        /* #eae4d8 primary text */
+  --ink-dim: 168 159 143;    /* #a89f8f secondary text */
+  --ink-faint: 122 113 98;   /* #7a7162 labels, metadata */
+
+  /* Accents */
+  --claude: 217 119 87;      /* #d97757 terracotta */
+  --codex: 138 171 111;      /* #8aab6f moss */
+  --cowork: 164 147 201;     /* #a493c9 dry violet */
+  --ok: 138 171 111;         /* #8aab6f live/success */
+  --warn: 217 180 92;        /* #d9b45c amber */
+  --danger: 201 107 94;      /* #c96b5e error */
+  --info: 125 155 184;       /* #7d9bb8 blue-gray */
+
+  --radius-card: 6px;
 }
 
 body {
-  background-color: var(--background);
-  color: #e2e8f0;
+  background-color: rgb(var(--canvas));
+  color: rgb(var(--ink));
+}
+
+::selection {
+  background: rgb(var(--claude) / 0.35);
+}
+
+/* Subtle film-grain over the whole app; pure decoration, zero layout impact. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  .card {
+    @apply bg-card border border-line;
+    border-radius: var(--radius-card);
+  }
+
+  .microlabel {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint;
+  }
 }
 
 /* Scrollbar styling */
@@ -22,17 +77,18 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgb(var(--line-strong));
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: rgb(var(--ink-faint));
 }
 
 /* Print / Save-as-PDF: isolate the session content, flip to light theme */
 @media print {
   body { background: white !important; }
+  body::after { display: none; }
 
   /* Hide everything except the print root (sidebar, nav, chrome). */
   body * { visibility: hidden; }
@@ -51,8 +107,37 @@ body {
     overflow: visible !important;
   }
 
-  /* Avoid splitting a message or tool block across pages where possible. */
-  #print-root pre, #print-root .print-block { break-inside: avoid; }
+  /* Keep small blocks (tool calls, results, code) on one page, but let whole
+     turns flow — an avoid on a turn taller than a page yields blank pages. */
+  #print-root pre,
+  #print-root .print-tool,
+  #print-root .print-tool-result,
+  #print-root .print-tool-error { break-inside: avoid; }
+
+  /* ── Print accents ─────────────────────────────────────────────────────
+     Muted per-message-type colors on the white page, overriding the generic
+     dark-on-white rules above (same specificity tier — order wins).
+     User = neutral gray, Claude = terracotta, tool call = blue-gray,
+     result = green, error = red. Keep these quiet; paper first. */
+  #print-root .print-turn-user { border-left: 2px solid #c9c4bb !important; }
+  #print-root .print-turn-user > div:first-child .microlabel { color: #6e675b !important; }
+
+  #print-root .print-turn-assistant { border-left: 2px solid #c2593a !important; }
+  #print-root .print-turn-assistant > div:first-child .microlabel,
+  #print-root .print-turn-assistant > div:first-child .microlabel + span { color: #c2593a !important; }
+
+  #print-root .print-tool { background: #f6f4f0 !important; border-color: #e3ded6 !important; }
+  #print-root .print-tool .microlabel { color: #56718c !important; }
+
+  #print-root .print-tool-result { background: #f3f6f2 !important; border-color: #dde5da !important; }
+  #print-root .print-tool-result > div:first-child span { color: #4a7c59 !important; }
+
+  #print-root .print-tool-error { background: #faf1ef !important; border-color: #ecd9d4 !important; }
+  #print-root .print-tool-error > div:first-child span,
+  #print-root .print-tool-error pre { color: #a94a3c !important; }
+
+  #print-root .print-cmd { background: #f8f1ec !important; border-color: #e8d5c8 !important; }
+  #print-root .print-cmd > span:first-child { color: #c2593a !important; }
 }
 
 /* Line clamp utility */
@@ -68,4 +153,15 @@ body {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* Landing-page entrance stagger */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rise-in {
+  opacity: 0;
+  animation: rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

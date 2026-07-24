@@ -31,28 +31,28 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
   if (sessions.length === 0) {
     return (
       <div className="p-8">
-        <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors">
+          <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" /></svg>
           Projects
         </Link>
-        <p className="text-slate-500">Project not found.</p>
+        <p className="text-sm text-ink-dim">Project not found.</p>
       </div>
     )
   }
 
   return (
     <div className="p-8">
-      <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300 mb-6 transition-colors">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+      <Link href="/claude/projects" className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors">
+        <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" /></svg>
         Projects
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-slate-100">{projectDisplayName(projectPath)}</h1>
-        <p className="text-xs text-slate-600 font-mono mt-1">{projectPath}</p>
+        <h1 className="font-display text-3xl text-ink">{projectDisplayName(projectPath)}</h1>
+        <p className="text-xs text-ink-faint font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
           {Array.from(allModels).map(m => (
-            <span key={m} className={`text-xs px-2.5 py-1 rounded-full font-medium ${modelBadgeClass(m)}`}>
+            <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
               {shortModelName(m)}
             </span>
           ))}
@@ -66,30 +66,32 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
           { label: 'Tool calls', value: formatNumber(totalToolCalls) },
           { label: 'Last active', value: formatRelativeTime(sessions[0].startTime) },
         ].map(stat => (
-          <div key={stat.label} className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-4">
-            <p className="text-xs text-slate-600 uppercase tracking-wider mb-2">{stat.label}</p>
-            <p className="text-2xl font-bold text-slate-100 tabular-nums">{stat.value}</p>
+          <div key={stat.label} className="card p-5">
+            <p className="microlabel">{stat.label}</p>
+            <p className="mt-3 font-mono text-2xl text-ink tabular-nums leading-none">{stat.value}</p>
           </div>
         ))}
       </div>
 
       {topTools.length > 0 && (
-        <div className="mb-6 bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h2 className="text-sm font-medium text-slate-400 mb-3">Tools used</h2>
-          <div className="flex flex-wrap gap-2">
+        <div className="mb-6 card">
+          <div className="px-5 py-3.5 border-b border-line">
+            <h2 className="microlabel">Tools used</h2>
+          </div>
+          <div className="p-5 flex flex-wrap gap-2">
             {topTools.map(([name, count]) => (
-              <div key={name} className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg">
-                <span className="text-xs font-mono text-amber-300">{name}</span>
-                <span className="text-xs text-slate-500 tabular-nums">{count}</span>
+              <div key={name} className="flex items-center gap-2 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line">
+                <span>{name}</span>
+                <span className="text-ink-faint tabular-nums">{count}</span>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-medium text-slate-300">Sessions</h2>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Sessions</h2>
         </div>
         <SessionsTable sessions={sessions} showProject={false} basePath="/claude" />
       </div>

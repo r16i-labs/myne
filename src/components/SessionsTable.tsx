@@ -20,8 +20,8 @@ const ENTRYPOINT_LABELS: Record<string, string> = {
 export default function SessionsTable({ sessions, showProject = true, basePath = '' }: SessionsTableProps) {
   if (sessions.length === 0) {
     return (
-      <div className="text-center py-12 text-slate-500">
-        <p className="text-sm">No sessions found</p>
+      <div className="text-center py-12">
+        <p className="microlabel">No sessions found</p>
       </div>
     )
   }
@@ -30,47 +30,47 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-800">
+          <tr className="bg-raised border-b border-line">
             {showProject && (
-              <th className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="text-left py-3 px-4 microlabel font-normal">
                 Project
               </th>
             )}
-            <th className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-left py-3 px-4 microlabel font-normal">
               First message
             </th>
-            <th className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-left py-3 px-4 microlabel font-normal">
               When
             </th>
-            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-right py-3 px-4 microlabel font-normal">
               Turns
             </th>
-            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-right py-3 px-4 microlabel font-normal">
               Compactions
             </th>
-            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-right py-3 px-4 microlabel font-normal">
               Tokens
             </th>
-            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-right py-3 px-4 microlabel font-normal">
               Tools
             </th>
-            <th className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-left py-3 px-4 microlabel font-normal">
               Models
             </th>
-            <th className="text-right py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <th className="text-right py-3 px-4 microlabel font-normal">
               Duration
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/50">
+        <tbody className="divide-y divide-line">
           {sessions.map(session => (
             <tr
               key={session.filePath}
-              className="hover:bg-slate-800/40 transition-colors group"
+              className="hover:bg-overlay/60 transition-colors group"
             >
               {showProject && (
                 <td className="py-3 px-4">
-                  <span className="text-blue-400/80 text-xs font-mono">
+                  <span className="text-ink-dim text-xs font-mono">
                     {projectDisplayName(session.projectPath)}
                   </span>
                 </td>
@@ -78,56 +78,56 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               <td className="py-3 px-4 max-w-xs">
                 <div className="flex items-center gap-2">
                   {session.source === 'cowork' && (
-                    <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded font-medium bg-violet-900/50 text-violet-300">
+                    <span className="flex-shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-cowork/10 text-cowork border-cowork/25">
                       Cowork
                     </span>
                   )}
                   <Link
                     href={`${basePath}/sessions/${session.id}`}
-                    className="text-slate-300 hover:text-slate-100 line-clamp-1 block group-hover:text-white transition-colors"
+                    className="text-ink-dim hover:text-ink line-clamp-1 block group-hover:text-ink transition-colors"
                   >
                     {session.firstUserMessage || (
-                      <span className="text-slate-600 italic">empty session</span>
+                      <span className="text-ink-faint italic">empty session</span>
                     )}
                   </Link>
                 </div>
                 {session.gitBranch && (
-                  <span className="text-xs text-slate-600 font-mono mt-0.5 block">
+                  <span className="text-xs text-ink-faint font-mono mt-0.5 block">
                     {session.gitBranch}
                   </span>
                 )}
               </td>
-              <td className="py-3 px-4 text-slate-500 whitespace-nowrap text-xs">
+              <td className="py-3 px-4 text-ink-faint whitespace-nowrap font-mono tabular-nums text-xs">
                 {formatRelativeTime(session.startTime)}
               </td>
-              <td className="py-3 px-4 text-right tabular-nums text-slate-400">
+              <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-ink-dim">
                 {session.turns}
               </td>
-              <td className="py-3 px-4 text-right tabular-nums text-slate-400">
+              <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-ink-dim">
                 {session.compactions > 0 ? session.compactions : (
-                  <span className="text-slate-700">—</span>
+                  <span className="text-ink-faint">—</span>
                 )}
               </td>
-              <td className="py-3 px-4 text-right tabular-nums text-slate-400">
+              <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-ink-dim">
                 {formatNumber(session.inputTokens + session.outputTokens)}
               </td>
-              <td className="py-3 px-4 text-right tabular-nums text-slate-400">
+              <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-ink-dim">
                 {session.totalToolCalls > 0 ? session.totalToolCalls : (
-                  <span className="text-slate-700">—</span>
+                  <span className="text-ink-faint">—</span>
                 )}
               </td>
               <td className="py-3 px-4">
                 <div className="flex flex-wrap gap-1">
                   {(session.models.length > 0 ? session.models : [session.primaryModel]).map(m => (
-                    <span key={m} className={`text-xs px-2 py-0.5 rounded-full font-medium ${modelBadgeClass(m)}`}>
+                    <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
                       {shortModelName(m)}
                     </span>
                   ))}
                 </div>
               </td>
-              <td className="py-3 px-4 text-right text-xs text-slate-500 whitespace-nowrap">
+              <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-ink-faint whitespace-nowrap">
                 {session.entrypoint && (
-                  <span className="mr-2 text-slate-600">
+                  <span className="mr-2">
                     {ENTRYPOINT_LABELS[session.entrypoint] || session.entrypoint}
                   </span>
                 )}

@@ -32,30 +32,31 @@ export default function CoworkHelp({ mode, onClose, onSelectFolder }: CoworkHelp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-6"
+        className="card w-full max-w-lg p-6"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
-          <span className="mt-0.5 w-2 h-2 rounded-full bg-violet-400 flex-shrink-0" />
+          <span className="mt-1 w-1.5 h-1.5 rounded-full bg-cowork flex-shrink-0" />
           <div>
-            <h2 className="text-base font-semibold text-slate-100">
+            <p className="microlabel mb-1.5">Cowork</p>
+            <h2 className="text-base text-ink">
               {isConnect ? 'Connect Cowork data' : 'Update Cowork data'}
             </h2>
-            <p className="text-sm text-slate-400 mt-1 leading-relaxed">
+            <p className="text-sm text-ink-dim mt-1 leading-relaxed">
               {isConnect ? (
                 <>
-                  Cowork sessions live under <code className="text-slate-300">~/Library</code>, which
+                  Cowork sessions live under <code className="font-mono text-xs text-ink">~/Library</code>, which
                   the browser can&apos;t open directly (a symlink won&apos;t work either — Chrome
-                  blocks the real path). Copy them to <code className="text-slate-300">~/cowork</code>{' '}
+                  blocks the real path). Copy them to <code className="font-mono text-xs text-ink">~/cowork</code>{' '}
                   first, then choose that folder.
                 </>
               ) : (
                 <>
-                  Cowork data is a local snapshot in <code className="text-slate-300">~/cowork</code>.
+                  Cowork data is a local snapshot in <code className="font-mono text-xs text-ink">~/cowork</code>.
                   Re-run this to pull in new sessions, then refresh again.
                 </>
               )}
@@ -65,12 +66,12 @@ export default function CoworkHelp({ mode, onClose, onSelectFolder }: CoworkHelp
 
         {/* Command with copy button */}
         <div className="relative">
-          <pre className="text-xs bg-slate-950 border border-slate-800 rounded-lg px-3 py-3 pr-16 overflow-x-auto text-slate-300 font-mono whitespace-pre-wrap break-all">
+          <pre className="bg-overlay border border-line rounded p-3 pr-16 font-mono text-xs overflow-x-auto text-ink-dim whitespace-pre-wrap break-all">
             {SYNC_COMMAND}
           </pre>
           <button
             onClick={copy}
-            className="absolute top-2 right-2 text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+            className="absolute top-2 right-2 font-mono text-[11px] px-2 py-1 rounded border border-line text-ink-faint hover:text-ink hover:border-line-strong transition-colors"
           >
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -79,14 +80,14 @@ export default function CoworkHelp({ mode, onClose, onSelectFolder }: CoworkHelp
         <div className="flex justify-end gap-2 mt-5">
           <button
             onClick={onClose}
-            className="text-sm px-3 py-1.5 rounded-lg text-slate-400 hover:bg-slate-800 transition-colors"
+            className="text-sm px-3 py-1.5 rounded text-ink-dim hover:text-ink hover:bg-overlay transition-colors"
           >
             {isConnect ? 'Cancel' : 'Done'}
           </button>
           {isConnect && (
             <button
               onClick={onSelectFolder}
-              className="text-sm px-3 py-1.5 rounded-lg font-medium text-violet-200 bg-violet-600/25 border border-violet-600/50 hover:bg-violet-600/40 transition-colors"
+              className="text-sm px-3 py-1.5 rounded border border-cowork/25 bg-cowork/10 text-cowork hover:bg-cowork/15 transition-colors"
             >
               Choose folder
             </button>

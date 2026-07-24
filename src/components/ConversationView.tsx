@@ -17,27 +17,24 @@ function ToolCallBlock({ block }: { block: ContentBlock }) {
   const isLong = input.length > 200
 
   return (
-    <div className="print-block mt-2 rounded-lg border border-slate-700/60 overflow-hidden text-xs">
+    <div className="print-block print-tool mt-2 bg-overlay border border-line rounded overflow-hidden font-mono text-xs">
       <div
-        className="flex items-center gap-2 px-3 py-2 bg-slate-800/80 cursor-pointer select-none"
+        className="flex items-center gap-2 px-3 py-2 cursor-pointer select-none"
         onClick={() => isLong && setExpanded(!expanded)}
       >
-        <svg className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span className="font-mono font-semibold text-amber-300">{block.name}</span>
+        <span className="microlabel">tool</span>
+        <span className="text-ink">{block.name}</span>
         {isLong && (
-          <span className="ml-auto text-slate-500 text-xs no-print">{open ? '▼' : '▶'}</span>
+          <span className="ml-auto text-ink-faint text-xs no-print">{open ? '▼' : '▶'}</span>
         )}
       </div>
       {input && (!isLong || open) && (
-        <pre className="px-3 py-2 text-slate-400 overflow-x-auto max-h-60 bg-slate-900/50">
+        <pre className="px-3 py-2 text-ink-dim overflow-x-auto max-h-60 border-t border-line">
           {input}
         </pre>
       )}
       {isLong && !open && (
-        <div className="px-3 py-1.5 text-slate-600 bg-slate-900/50">
+        <div className="px-3 py-1.5 text-ink-faint border-t border-line">
           {input.slice(0, 200)}…
         </div>
       )}
@@ -54,13 +51,13 @@ function ThinkingBlock({ block }: { block: ContentBlock }) {
     <div className="mt-2 text-xs">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="text-slate-600 hover:text-slate-500 flex items-center gap-1"
+        className="text-ink-faint hover:text-ink-dim flex items-center gap-1 transition-colors"
       >
         <span>{expanded ? '▼' : '▶'}</span>
         <span className="italic">thinking...</span>
       </button>
       {expanded && (
-        <div className="mt-1 px-3 py-2 bg-slate-900/30 border border-slate-800 rounded text-slate-500 italic">
+        <div className="mt-1 px-3 py-2 bg-overlay border border-line rounded text-ink-faint italic">
           {block.thinking}
         </div>
       )}
@@ -88,43 +85,34 @@ function ToolResultBlock({ block }: { block: ContentBlock }) {
   const isLong = text.length > 300
 
   return (
-    <div className={`print-block mt-2 rounded-lg border overflow-hidden text-xs ${
-      isError
-        ? 'border-red-900/50 bg-red-950/20'
-        : 'border-green-900/40 bg-green-950/20'
+    <div className={`print-block mt-2 rounded border overflow-hidden font-mono text-xs bg-overlay ${
+      isError ? 'print-tool-error border-danger/25' : 'print-tool-result border-line'
     }`}>
       <div
-        className={`flex items-center gap-2 px-3 py-1.5 cursor-pointer select-none ${
-          isError ? 'bg-red-950/30' : 'bg-green-950/30'
-        }`}
+        className="flex items-center gap-2 px-3 py-1.5 cursor-pointer select-none"
         onClick={() => !isEmpty && setExpanded(!expanded)}
       >
-        <svg className={`w-3 h-3 flex-shrink-0 ${isError ? 'text-red-400' : 'text-green-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          {isError
-            ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          }
-        </svg>
-        <span className={`font-mono font-medium ${isError ? 'text-red-400' : 'text-green-400/80'}`}>
+        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isError ? 'bg-danger' : 'bg-ok'}`} />
+        <span className={isError ? 'text-danger' : 'text-ok'}>
           {isError ? 'error' : 'result'}
         </span>
         {isLong && (
-          <span className="ml-auto text-slate-600 text-xs no-print">{open ? '▼' : '▶'}</span>
+          <span className="ml-auto text-ink-faint text-xs no-print">{open ? '▼' : '▶'}</span>
         )}
       </div>
       {!isEmpty && (open || !isLong) && (
-        <pre className={`px-3 py-2 overflow-x-auto max-h-96 font-mono whitespace-pre-wrap break-words ${
-          isError ? 'text-red-300/80' : 'text-green-300/70'
+        <pre className={`px-3 py-2 overflow-x-auto max-h-96 whitespace-pre-wrap break-words border-t border-line ${
+          isError ? 'text-danger/80' : 'text-ink-dim'
         }`}>
           {text}
         </pre>
       )}
       {!isEmpty && isLong && !open && (
-        <pre className={`px-3 py-2 font-mono whitespace-pre-wrap break-words ${
-          isError ? 'text-red-300/80' : 'text-green-300/70'
+        <pre className={`px-3 py-2 whitespace-pre-wrap break-words border-t border-line ${
+          isError ? 'text-danger/80' : 'text-ink-faint'
         }`}>
           {text.slice(0, 300)}
-          <span className="text-slate-600">…</span>
+          <span className="text-ink-faint">…</span>
         </pre>
       )}
     </div>
@@ -149,16 +137,28 @@ function parseCommand(text: string): { name: string; args: string } | null {
 
 function CommandChip({ name, args }: { name: string; args: string }) {
   return (
-    <div className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 max-w-full px-2.5 py-1.5 rounded-lg bg-blue-950/40 border border-blue-900/50 text-sm">
-      <span className="font-mono font-semibold text-blue-300">{name}</span>
-      {args && <span className="text-slate-300 break-words min-w-0">{args}</span>}
+    <div className="print-cmd inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 max-w-full px-2.5 py-1.5 rounded bg-claude/10 border border-claude/25 text-sm">
+      <span className="font-mono text-claude">{name}</span>
+      {args && <span className="text-ink-dim break-words min-w-0">{args}</span>}
     </div>
   )
 }
 
+// Harness-injected user messages (caveats, command stdout, system reminders)
+// aren't real prompts — render them de-emphasized with the XML wrapper stripped.
+const HARNESS_TAG = /^\s*<(local-command-caveat|local-command-stdout|system-reminder)>([\s\S]*?)<\/\1>\s*$/
+
 // Render one user/assistant text string, upgrading slash-command markup to a chip.
 function renderText(text: string | undefined, key: React.Key): React.ReactNode {
   if (!text) return null
+  const harness = text.match(HARNESS_TAG)
+  if (harness) {
+    return (
+      <p key={key} className="text-ink-faint text-xs font-mono whitespace-pre-wrap leading-relaxed">
+        {harness[2].trim() || '(no output)'}
+      </p>
+    )
+  }
   const cmd = parseCommand(text)
   if (cmd) {
     // Drop the command tags; keep any surrounding prose the user included.
@@ -168,12 +168,12 @@ function renderText(text: string | undefined, key: React.Key): React.ReactNode {
     return (
       <div key={key} className="space-y-2">
         <CommandChip name={cmd.name} args={cmd.args} />
-        {rest && <p className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">{rest}</p>}
+        {rest && <p className="text-ink-dim text-sm whitespace-pre-wrap leading-relaxed">{rest}</p>}
       </div>
     )
   }
   return (
-    <p key={key} className="text-slate-300 text-sm whitespace-pre-wrap leading-relaxed">
+    <p key={key} className="text-ink-dim text-sm whitespace-pre-wrap leading-relaxed">
       {text}
     </p>
   )
@@ -227,47 +227,36 @@ export default function ConversationView({ entries, forceExpanded = false }: Con
         return (
           <div
             key={entry.uuid ? `${entry.uuid}-${i}` : i}
-            className={`print-block flex gap-3 px-4 py-4 rounded-xl ${
-              isUser
-                ? 'bg-slate-800/60'
-                : 'bg-transparent'
+            className={`print-block px-4 py-4 border-l-2 ${
+              isUser ? 'print-turn-user border-line' : 'print-turn-assistant border-claude/50'
             }`}
           >
-            {/* Avatar */}
-            <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 ${
-                isUser
-                  ? 'bg-slate-600 text-slate-200'
-                  : 'bg-blue-600 text-white'
-              }`}
-            >
-              {isUser ? 'U' : 'C'}
+            {/* Header */}
+            <div className="flex items-center gap-3 mb-2">
+              <span className={`microlabel ${isUser ? '' : 'text-claude'}`}>
+                {isUser ? 'You' : 'Claude'}
+              </span>
+              {model && model !== '<synthetic>' && (
+                <span className="text-xs text-ink-faint font-mono">
+                  {model.replace('claude-', '').replace(/-\d+$/, '')}
+                </span>
+              )}
+              <span className="ml-auto flex items-center gap-3">
+                {usage && (
+                  <span className="text-xs text-ink-faint font-mono tabular-nums">
+                    ↑{formatNumber(usage.input_tokens)} ↓{formatNumber(usage.output_tokens)}
+                  </span>
+                )}
+                {entry.timestamp && (
+                  <span className="text-xs text-ink-faint font-mono tabular-nums">
+                    {formatDateTime(entry.timestamp)}
+                  </span>
+                )}
+              </span>
             </div>
 
             {/* Content */}
-            <div className="flex-1 min-w-0 overflow-hidden">
-              <div className="flex items-center gap-3 mb-2">
-                <span className={`text-xs font-semibold ${isUser ? 'text-slate-300' : 'text-blue-400'}`}>
-                  {isUser ? 'You' : 'Claude'}
-                </span>
-                {model && (
-                  <span className="text-xs text-slate-600 font-mono">
-                    {model.replace('claude-', '').replace(/-\d+$/, '')}
-                  </span>
-                )}
-                <span className="ml-auto flex items-center gap-3">
-                  {usage && (
-                    <span className="text-xs text-slate-600 tabular-nums">
-                      ↑{formatNumber(usage.input_tokens)} ↓{formatNumber(usage.output_tokens)}
-                    </span>
-                  )}
-                  {entry.timestamp && (
-                    <span className="text-xs text-slate-600 tabular-nums">
-                      {formatDateTime(entry.timestamp)}
-                    </span>
-                  )}
-                </span>
-              </div>
+            <div className="min-w-0 overflow-hidden">
               {renderContent(entry.message?.content)}
             </div>
           </div>

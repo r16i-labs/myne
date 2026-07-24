@@ -6,6 +6,7 @@ import ToolsChart from '@/components/charts/ToolsChart'
 import ModelChart from '@/components/charts/ModelChart'
 import HourlyActivityChart from '@/components/charts/HourlyActivityChart'
 import { formatNumber, projectDisplayName } from '@/lib/utils'
+import { chart } from '@/lib/theme'
 import Link from 'next/link'
 
 export default function ClaudeAnalyticsPage() {
@@ -17,71 +18,89 @@ export default function ClaudeAnalyticsPage() {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-xl font-semibold text-slate-100">Analytics</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Usage trends and breakdowns — last 60 days</p>
+        <h1 className="font-display text-3xl text-ink">Analytics</h1>
+        <p className="text-sm text-ink-dim mt-1">Usage trends and breakdowns — last 60 days</p>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6">
-        <h2 className="text-sm font-medium text-slate-300 mb-1">Token usage over time</h2>
-        <p className="text-xs text-slate-600 mb-4">Input and output tokens per day</p>
-        <TokensChart data={data.dailyStats} days={60} />
+      <div className="card mb-6">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Token usage over time</h2>
+          <p className="text-xs text-ink-faint mt-1">Input and output tokens per day</p>
+        </div>
+        <div className="p-5">
+          <TokensChart data={data.dailyStats} days={60} />
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h2 className="text-sm font-medium text-slate-300 mb-4">Tool usage</h2>
-          <ToolsChart data={data.toolUsage} />
+        <div className="card">
+          <div className="px-5 py-3.5 border-b border-line">
+            <h2 className="microlabel">Tool usage</h2>
+          </div>
+          <div className="p-5">
+            <ToolsChart data={data.toolUsage} />
+          </div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h2 className="text-sm font-medium text-slate-300 mb-4">Model breakdown</h2>
-          <ModelChart data={data.modelBreakdown} />
+        <div className="card">
+          <div className="px-5 py-3.5 border-b border-line">
+            <h2 className="microlabel">Model breakdown</h2>
+          </div>
+          <div className="p-5">
+            <ModelChart data={data.modelBreakdown} />
+          </div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-          <h2 className="text-sm font-medium text-slate-300 mb-1">Activity by hour</h2>
-          <p className="text-xs text-slate-600 mb-4">6 am → 6 am</p>
-          <HourlyActivityChart data={data.hourlyActivity} accentColor="#3b82f6" />
+        <div className="card">
+          <div className="px-5 py-3.5 border-b border-line">
+            <h2 className="microlabel">Activity by hour</h2>
+            <p className="text-xs text-ink-faint mt-1">6 am → 6 am</p>
+          </div>
+          <div className="p-5">
+            <HourlyActivityChart data={data.hourlyActivity} accentColor={chart.claude} />
+          </div>
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
-        <h2 className="text-sm font-medium text-slate-300 mb-4">Entrypoints</h2>
-        <div className="flex gap-4">
+      <div className="card mb-6">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Entrypoints</h2>
+        </div>
+        <div className="p-5 flex gap-4">
           {data.entrypointBreakdown.map(e => (
-            <div key={e.name} className="bg-slate-800 rounded-lg px-5 py-3">
-              <p className="text-xs text-slate-500 mb-1">{e.name || 'unknown'}</p>
-              <p className="text-xl font-bold text-slate-200 tabular-nums">{e.count}</p>
-              <p className="text-xs text-slate-600 mt-0.5">sessions</p>
+            <div key={e.name} className="bg-overlay border border-line rounded px-5 py-3">
+              <p className="microlabel">{e.name || 'unknown'}</p>
+              <p className="mt-2 font-mono text-xl text-ink tabular-nums">{e.count}</p>
+              <p className="text-xs text-ink-faint mt-0.5">sessions</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-medium text-slate-300">Projects breakdown</h2>
-          <Link href="/claude/projects" className="text-xs text-blue-400 hover:text-blue-300">View projects →</Link>
+      <div className="card overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Projects breakdown</h2>
+          <Link href="/claude/projects" className="text-xs font-mono text-claude hover:underline underline-offset-4">View projects →</Link>
         </div>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-800">
+            <tr className="bg-raised border-b border-line">
               {['Project', 'Sessions', 'Input tokens', 'Output tokens', 'Tool calls', 'Last active'].map(h => (
-                <th key={h} className="text-left py-3 px-4 text-xs font-medium text-slate-500 uppercase tracking-wider">{h}</th>
+                <th key={h} className="text-left py-3 px-4 microlabel">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/50">
+          <tbody className="divide-y divide-line">
             {data.topProjects.map(p => (
-              <tr key={p.slug} className="hover:bg-slate-800/30 transition-colors">
+              <tr key={p.slug} className="hover:bg-overlay/60 transition-colors">
                 <td className="py-3 px-4">
-                  <Link href={`/claude/projects/${encodeURIComponent(p.slug)}`} className="text-blue-400/80 hover:text-blue-300 text-xs font-mono transition-colors">
+                  <Link href={`/claude/projects/${encodeURIComponent(p.slug)}`} className="text-claude hover:underline underline-offset-4 text-xs font-mono transition-colors">
                     {projectDisplayName(p.displayPath)}
                   </Link>
                 </td>
-                <td className="py-3 px-4 text-slate-400 tabular-nums">{p.sessions}</td>
-                <td className="py-3 px-4 text-slate-400 tabular-nums">{formatNumber(p.inputTokens)}</td>
-                <td className="py-3 px-4 text-slate-400 tabular-nums">{formatNumber(p.outputTokens)}</td>
-                <td className="py-3 px-4 text-slate-400 tabular-nums">{p.totalToolCalls}</td>
-                <td className="py-3 px-4 text-slate-500 text-xs">
+                <td className="py-3 px-4 text-ink-dim font-mono tabular-nums">{p.sessions}</td>
+                <td className="py-3 px-4 text-ink-dim font-mono tabular-nums">{formatNumber(p.inputTokens)}</td>
+                <td className="py-3 px-4 text-ink-dim font-mono tabular-nums">{formatNumber(p.outputTokens)}</td>
+                <td className="py-3 px-4 text-ink-dim font-mono tabular-nums">{p.totalToolCalls}</td>
+                <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs">
                   {new Date(p.lastActive).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </td>
               </tr>
