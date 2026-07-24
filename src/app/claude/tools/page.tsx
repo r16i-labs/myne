@@ -18,7 +18,7 @@ function Sparkline({ data }: { data: Array<{ date: string; count: number }> }) {
   return <svg width={w} height={h} className="opacity-70"><polyline points={points} fill="none" stroke={chart.claude} strokeWidth="1.5" /></svg>
 }
 
-// MCP accent — series slot distinct from the claude terracotta
+// MCP accent — series slot distinct from the claude signature yellow
 const MCP_COLOR = chart.series[4]
 
 function NativeToolRow({ tool, maxCalls }: { tool: ToolStats; maxCalls: number }) {

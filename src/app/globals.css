@@ -9,28 +9,28 @@
    ──────────────────────────────────────────────────────────────────────────── */
 :root {
   /* Surfaces (darkest → lightest) */
-  --canvas: 20 18 16;        /* #141210 page background */
-  --raised: 25 22 18;        /* #191612 sidebar, table headers */
-  --card: 28 25 22;          /* #1c1916 cards, panels */
-  --overlay: 38 34 28;       /* #26221c hovers, chips, code blocks */
+  --canvas: 24 24 24;        /* #181818 page background */
+  --raised: 29 29 29;        /* #1d1d1d sidebar, table headers */
+  --card: 32 32 32;          /* #202020 cards, panels */
+  --overlay: 42 42 42;       /* #2a2a2a hovers, chips, code blocks */
 
   /* Lines */
-  --line: 45 40 33;          /* #2d2821 default borders */
-  --line-strong: 66 58 47;   /* #423a2f emphasis borders */
+  --line: 51 51 51;          /* #333333 default borders */
+  --line-strong: 71 71 71;   /* #474747 emphasis borders */
 
   /* Ink */
-  --ink: 234 228 216;        /* #eae4d8 primary text */
-  --ink-dim: 168 159 143;    /* #a89f8f secondary text */
-  --ink-faint: 122 113 98;   /* #7a7162 labels, metadata */
+  --ink: 245 245 245;        /* #f5f5f5 primary text */
+  --ink-dim: 160 160 160;    /* #a0a0a0 secondary text */
+  --ink-faint: 106 106 106;  /* #6a6a6a labels, metadata */
 
   /* Accents */
-  --claude: 217 119 87;      /* #d97757 terracotta */
-  --codex: 138 171 111;      /* #8aab6f moss */
-  --cowork: 164 147 201;     /* #a493c9 dry violet */
-  --ok: 138 171 111;         /* #8aab6f live/success */
-  --warn: 217 180 92;        /* #d9b45c amber */
-  --danger: 201 107 94;      /* #c96b5e error */
-  --info: 125 155 184;       /* #7d9bb8 blue-gray */
+  --claude: 250 255 105;     /* #faff69 signature yellow */
+  --codex: 255 110 199;      /* #ff6ec7 magenta */
+  --cowork: 199 169 255;     /* #c7a9ff lilac */
+  --ok: 181 228 140;         /* #b5e48c live/success */
+  --warn: 255 160 122;       /* #ffa07a warning */
+  --danger: 255 107 107;     /* #ff6b6b error */
+  --info: 123 223 242;       /* #7bdff2 cyan */
 
   --radius-card: 6px;
 }
