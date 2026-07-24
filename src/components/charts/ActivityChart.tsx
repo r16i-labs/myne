@@ -94,6 +94,9 @@ export default function ActivityChart({ data }: ActivityChartProps) {
           radius={[2, 2, 0, 0]}
           maxBarSize={24}
           opacity={0.9}
+          isAnimationActive
+          animationDuration={850}
+          animationEasing="ease-out"
         />
         <Line
           yAxisId="right"
@@ -104,6 +107,9 @@ export default function ActivityChart({ data }: ActivityChartProps) {
           strokeWidth={2}
           dot={false}
           activeDot={{ r: 4, fill: chart.series[1] }}
+          isAnimationActive
+          animationDuration={1050}
+          animationEasing="ease-out"
         />
       </ComposedChart>
     </ResponsiveContainer>

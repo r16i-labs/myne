@@ -44,12 +44,16 @@ export default function ClaudeDashboardPage() {
 
   return (
     <div className="p-8">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl text-ink">Dashboard</h1>
+      <div className="mb-8 flex items-end justify-between gap-6">
+        <div>
+        <p className="microlabel mb-2">Claude Code / Overview</p>
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">Dashboard</h1>
         <p className="text-sm text-ink-dim mt-1">Lifetime usage across all Claude Code sessions</p>
+        </div>
+        <p className="system-state hidden sm:inline-flex">Local index · Read only</p>
       </div>
 
-      <div className="grid grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         <StatCard label="Sessions" value={formatNumber(data.totalSessions)} />
         <StatCard label="Projects" value={data.totalProjects} />
         <StatCard label="Total tokens" value={formatNumber(totalTokens)} sub={`${formatNumber(data.totalInputTokens)} in · ${formatNumber(data.totalOutputTokens)} out`} />
@@ -62,13 +66,13 @@ export default function ClaudeDashboardPage() {
           <h2 className="microlabel">Activity — last 30 days</h2>
           <p className="text-xs text-ink-faint mt-1">Sessions per day (bars) · tokens per day (line)</p>
         </div>
-        <div className="p-5">
+        <div className="chart-stage p-5">
           <ActivityChart data={data.dailyStats} />
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2 card">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="xl:col-span-2 card">
           {/* Header with Recent / Active toggle */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
             <div className="flex items-center border border-line rounded overflow-hidden">
@@ -93,7 +97,7 @@ export default function ClaudeDashboardPage() {
                 Active
                 {activeSessions.length > 0 && (
                   <>
-                    <span className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse" />
+                    <span className="live-pulse w-1.5 h-1.5" />
                     <span className="tabular-nums text-ok">{activeSessions.length}</span>
                   </>
                 )}
@@ -147,7 +151,7 @@ export default function ClaudeDashboardPage() {
                     : runningFor(s.startedAt)
                   return (
                     <div key={s.pid} className="flex items-center gap-3 px-5 py-3 hover:bg-overlay/60 transition-colors group">
-                      <span className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse flex-shrink-0" />
+                      <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">
                           {meta?.firstUserMessage || projectName}

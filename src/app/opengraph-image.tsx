@@ -18,21 +18,21 @@ export default function OGImage() {
     (
       <div
         style={{
-          background: '#181818',
+          background: '#090b0d',
           width: '100%',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
           padding: '0 100px',
-          fontFamily: 'Georgia, "Times New Roman", serif',
-          borderTop: '6px solid #faff69',
+          fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+          borderTop: '4px solid #e7b85b',
         }}
       >
         {/* Eyebrow */}
         <div
           style={{
-            color: '#6a6a6a',
+            color: '#848e9a',
             fontSize: 22,
             letterSpacing: '8px',
             textTransform: 'uppercase',
@@ -46,10 +46,11 @@ export default function OGImage() {
         {/* Headline */}
         <div
           style={{
-            color: '#f5f5f5',
+            color: '#f2f4f6',
             fontSize: 96,
             lineHeight: 1.05,
-            letterSpacing: '-1px',
+            letterSpacing: '-5px',
+            fontWeight: 600,
             marginBottom: 12,
             display: 'flex',
           }}
@@ -60,25 +61,26 @@ export default function OGImage() {
           style={{
             fontSize: 96,
             lineHeight: 1.05,
-            letterSpacing: '-1px',
+            letterSpacing: '-5px',
+            fontWeight: 600,
             marginBottom: 48,
             display: 'flex',
             gap: 24,
           }}
         >
-          <span style={{ color: '#faff69', fontStyle: 'italic' }}>actually</span>
-          <span style={{ color: '#f5f5f5' }}>use AI.</span>
+          <span style={{ color: '#e7b85b' }}>actually</span>
+          <span style={{ color: '#f2f4f6' }}>work with AI.</span>
         </div>
 
         {/* Agent + feature chips */}
         <div style={{ display: 'flex', gap: 14, marginBottom: 60 }}>
           <div
             style={{
-              border: '1px solid rgba(250,255,105,0.4)',
-              background: 'rgba(250,255,105,0.1)',
-              borderRadius: 4,
+              border: '1px solid rgba(231,184,91,0.4)',
+              background: 'rgba(231,184,91,0.08)',
+              borderRadius: 2,
               padding: '10px 22px',
-              color: '#faff69',
+              color: '#e7b85b',
               fontSize: 21,
               fontFamily: 'ui-monospace, Menlo, monospace',
             }}
@@ -87,11 +89,11 @@ export default function OGImage() {
           </div>
           <div
             style={{
-              border: '1px solid rgba(255,110,199,0.4)',
-              background: 'rgba(255,110,199,0.1)',
-              borderRadius: 4,
+              border: '1px solid rgba(106,167,255,0.4)',
+              background: 'rgba(106,167,255,0.08)',
+              borderRadius: 2,
               padding: '10px 22px',
-              color: '#ff6ec7',
+              color: '#6aa7ff',
               fontSize: 21,
               fontFamily: 'ui-monospace, Menlo, monospace',
             }}
@@ -100,11 +102,11 @@ export default function OGImage() {
           </div>
           <div
             style={{
-              border: '1px solid #333333',
-              background: '#202020',
-              borderRadius: 4,
+              border: '1px solid #252b33',
+              background: '#101418',
+              borderRadius: 2,
               padding: '10px 22px',
-              color: '#a0a0a0',
+              color: '#acb5bf',
               fontSize: 21,
               fontFamily: 'ui-monospace, Menlo, monospace',
             }}
@@ -116,7 +118,7 @@ export default function OGImage() {
         {/* URL */}
         <div
           style={{
-            color: '#6a6a6a',
+            color: '#848e9a',
             fontSize: 22,
             letterSpacing: '2px',
             fontFamily: 'ui-monospace, Menlo, monospace',

@@ -72,7 +72,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
   const accentBar = agent === 'claude' ? 'bg-claude' : 'bg-codex'
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-56 bg-raised border-r border-line flex flex-col z-10">
+    <aside className="app-sidebar fixed left-0 top-0 h-full w-56 bg-raised border-r border-line flex flex-col z-10">
       {/* Brand + agent switcher */}
       <div className="px-4 pt-5 pb-4 border-b border-line space-y-4">
         {/* Myne logo mark — links to homepage */}
@@ -94,8 +94,11 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
               fill="currentColor"
             />
           </svg>
-          <span className="microlabel group-hover:text-ink-dim transition-colors">
+          <span className="font-mono text-[11px] font-medium tracking-[0.22em] uppercase text-ink group-hover:text-ink-dim transition-colors">
             myne
+          </span>
+          <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-ink-faint border border-line px-1.5 py-0.5">
+            local
           </span>
         </Link>
 
@@ -154,7 +157,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
 
       {/* Cowork connect — Claude view only (additive second data source) */}
       {COWORK_ENABLED && agent === 'claude' && (
-        <div className="px-4 py-3 border-t border-line">
+        <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
           {cowork.handle ? (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 flex items-center gap-1.5">
@@ -187,7 +190,11 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
       )}
 
       {/* Footer — refresh + last updated */}
-      <div className="px-4 py-3 border-t border-line">
+      <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
+        <div className="system-state mb-3">
+          <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
+          Local source online
+        </div>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="microlabel">Updated</p>

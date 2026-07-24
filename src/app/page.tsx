@@ -18,18 +18,24 @@ function AgentCard({ href, name, org, blurb, path, accent }: {
   return (
     <Link
       href={href}
-      className={`group relative card p-7 text-left transition-colors duration-150 ${hoverBorder}`}
+      className={`group relative card data-card p-7 text-left transition-colors duration-150 ${hoverBorder}`}
     >
       <span className={`absolute left-0 top-6 bottom-6 w-0.5 ${bar} opacity-60 group-hover:opacity-100 transition-opacity`} />
-      <p className="microlabel mb-1">{org}</p>
-      <h2 className="font-display text-2xl text-ink mb-4">{name}</h2>
+      <div className="flex items-center justify-between gap-4 mb-2">
+        <p className="microlabel">{org}</p>
+        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-faint">Local source</span>
+      </div>
+      <h2 className="font-display text-2xl font-semibold tracking-[-0.035em] text-ink mb-4">{name}</h2>
       <p className="text-sm text-ink-dim leading-relaxed mb-6">
         {blurb} <span className="font-mono text-ink-faint">{path}</span>
       </p>
-      <span className={`inline-flex items-center gap-2 text-sm font-mono ${text}`}>
-        Open monitor
-        <span className="group-hover:translate-x-1 transition-transform">→</span>
-      </span>
+      <div className="border-t border-line pt-4 flex items-center justify-between">
+        <span className="system-state">Read only</span>
+        <span className={`inline-flex items-center gap-2 text-xs font-mono ${text}`}>
+          Open monitor
+          <span className="group-hover:translate-x-1 transition-transform">→</span>
+        </span>
+      </div>
     </Link>
   )
 }
@@ -53,37 +59,39 @@ function LedgerRow({ index, title, description }: {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="max-w-4xl mx-auto px-8">
+      <div className="max-w-5xl mx-auto px-6 sm:px-8">
 
         {/* ── Masthead ─────────────────────────────────────────────────────── */}
-        <header className="flex items-center justify-between pt-10 pb-24">
+        <header className="flex items-center justify-between py-6 mb-24 border-b border-line">
           <div className="flex items-center gap-2.5">
             <svg className="w-5 h-5 text-ink" viewBox="0 0 128 128" aria-hidden="true">
               <polygon points="64,4 116,34 116,94 64,124 12,94 12,34" fill="none"
                 stroke="currentColor" strokeWidth="8" strokeLinejoin="miter" />
               <polygon points="28,34 46,34 64,94 82,34 100,34 100,94 64,94 28,94" fill="currentColor" />
             </svg>
-            <span className="font-mono text-sm tracking-[0.2em] uppercase text-ink">myne</span>
+            <span className="font-mono text-xs font-medium tracking-[0.24em] uppercase text-ink">myne</span>
           </div>
-          <p className="microlabel hidden sm:block">Local · Private · Read-only</p>
+          <p className="system-state hidden sm:inline-flex">
+            Local processing · Private by design
+          </p>
         </header>
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <section className="pb-20">
-          <p className="microlabel mb-6 rise-in">AI session analytics — for your eyes only</p>
-          <h1 className="font-display text-5xl sm:text-7xl text-ink leading-[1.05] tracking-tight mb-8 rise-in" style={{ animationDelay: '80ms' }}>
-            Know how you <em className="text-claude">actually</em><br />use AI.
+          <p className="microlabel mb-6 rise-in">Personal agent intelligence / Local monitor</p>
+          <h1 className="font-display text-5xl sm:text-7xl font-semibold text-ink leading-[0.98] tracking-[-0.065em] mb-8 rise-in" style={{ animationDelay: '80ms' }}>
+            Know how you <span className="text-claude">actually</span><br />work with AI.
           </h1>
           <p className="text-lg text-ink-dim max-w-xl leading-relaxed mb-10 rise-in" style={{ animationDelay: '160ms' }}>
-            Myne turns your Claude Code and Codex CLI session data into a clear
-            analytics dashboard — sessions, tokens, tools, commands, and more.
-            All parsed in your browser. Nothing leaves your machine.
+            A private command center for Claude Code and Codex CLI. Inspect the
+            sessions, token spend, tools, commands, and habits shaping your work—
+            without sending a byte off your machine.
           </p>
 
           <div className="flex flex-wrap gap-2 rise-in" style={{ animationDelay: '240ms' }}>
-            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">no account</span>
-            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">no install</span>
-            <span className="font-mono text-[11px] text-ink-faint border border-line rounded px-2.5 py-1">free &amp; open source</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">No account</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">No install</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">Free &amp; open source</span>
           </div>
 
           {/* ── Agent cards ─────────────────────────────────────────────────── */}
@@ -139,8 +147,9 @@ export default function LandingPage() {
               'Shell command patterns',
               'Project breakdowns',
               'Hourly activity charts',
-            ].map(label => (
+            ].map((label, index) => (
               <div key={label} className="border-b border-r border-line px-4 py-4">
+                <span className="font-mono text-[9px] text-ink-faint mr-3 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
                 <span className="text-sm text-ink-dim">{label}</span>
               </div>
             ))}
@@ -152,7 +161,7 @@ export default function LandingPage() {
           <div className="card p-8 sm:flex items-baseline gap-10">
             <p className="microlabel flex-shrink-0 mb-3 sm:mb-0">Privacy</p>
             <div>
-              <h3 className="font-display text-xl text-ink mb-2">
+              <h3 className="font-display text-xl font-semibold tracking-[-0.025em] text-ink mb-2">
                 Your data never leaves your browser.
               </h3>
               <p className="text-sm text-ink-dim leading-relaxed max-w-lg">

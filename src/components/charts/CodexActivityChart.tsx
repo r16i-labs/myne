@@ -71,8 +71,8 @@ export default function CodexActivityChart({ data }: Props) {
             )
           }}
         />
-        <Bar yAxisId="sessions" dataKey="sessions" fill={chart.codex} fillOpacity={0.9} radius={[2, 2, 0, 0]} maxBarSize={16} />
-        <Line yAxisId="tokens" dataKey="tokens" stroke={chart.series[1]} strokeWidth={1.5} dot={false} />
+        <Bar yAxisId="sessions" dataKey="sessions" fill={chart.codex} fillOpacity={0.9} radius={[2, 2, 0, 0]} maxBarSize={16} isAnimationActive animationDuration={850} animationEasing="ease-out" />
+        <Line yAxisId="tokens" dataKey="tokens" stroke={chart.series[1]} strokeWidth={1.5} dot={false} isAnimationActive animationDuration={1050} animationEasing="ease-out" />
       </ComposedChart>
     </ResponsiveContainer>
   )

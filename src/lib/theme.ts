@@ -4,21 +4,21 @@
 
 export const chart = {
   /** Per-agent accent, matches --claude / --codex tokens */
-  claude: '#faff69',
-  codex: '#ff6ec7',
+  claude: '#e7b85b',
+  codex: '#6aa7ff',
 
   /** Categorical series order for multi-series charts */
-  series: ['#faff69', '#ff6ec7', '#7bdff2', '#ffa07a', '#b5e48c', '#c7a9ff', '#ff9b54', '#90e0ef'],
+  series: ['#e7b85b', '#6aa7ff', '#65c7d2', '#f0a868', '#59d499', '#a78bfa', '#d77f62', '#82b6c9'],
 
   /** Axis/tick text, matches --ink-faint */
-  axis: '#6a6a6a',
+  axis: '#848e9a',
   /** Gridlines, matches --line */
-  grid: '#333333',
+  grid: '#252b33',
   /** Tooltip surface + border, match --overlay / --line-strong */
-  tooltipBg: '#2a2a2a',
-  tooltipBorder: '#474747',
+  tooltipBg: '#171c22',
+  tooltipBorder: '#38424e',
   /** Tooltip text, matches --ink */
-  tooltipText: '#f5f5f5',
+  tooltipText: '#f2f4f6',
 } as const
 
 /** Recharts <Tooltip contentStyle> shared by every chart. */

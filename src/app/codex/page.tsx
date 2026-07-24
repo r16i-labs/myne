@@ -42,12 +42,16 @@ export default function CodexDashboardPage() {
 
   return (
     <div className="p-8">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl text-ink">Dashboard</h1>
+      <div className="mb-8 flex items-end justify-between gap-6">
+        <div>
+        <p className="microlabel mb-2">Codex / Overview</p>
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">Dashboard</h1>
         <p className="text-sm text-ink-dim mt-1">Lifetime usage across all Codex sessions</p>
+        </div>
+        <p className="system-state hidden sm:inline-flex">Local index · Read only</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard label="Sessions" value={formatNumber(data.totalSessions)} />
         <StatCard label="Projects" value={data.totalProjects} />
         <StatCard label="Total tokens" value={formatNumber(data.totalTokens)} />
@@ -60,14 +64,14 @@ export default function CodexDashboardPage() {
             <h2 className="microlabel">Activity — last 30 days</h2>
             <p className="text-xs text-ink-faint mt-1">Sessions (bars) · tokens (line)</p>
           </div>
-          <div className="p-5">
+          <div className="chart-stage p-5">
             <CodexActivityChart data={data.dailyStats} />
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2 card">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="xl:col-span-2 card">
           {/* Header with Recent / Active toggle */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
             <div className="flex items-center border border-line rounded overflow-hidden">
@@ -92,7 +96,7 @@ export default function CodexDashboardPage() {
                 Active
                 {activeSessions.length > 0 && (
                   <>
-                    <span className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse" />
+                    <span className="live-pulse w-1.5 h-1.5" />
                     <span className="font-mono tabular-nums text-ok">{activeSessions.length}</span>
                   </>
                 )}
@@ -143,7 +147,7 @@ export default function CodexDashboardPage() {
                 activeSessions.map(s => (
                   <Link key={s.id} href={`/codex/sessions/${s.id}`}
                     className="flex items-center gap-3 px-5 py-3 hover:bg-overlay/60 transition-colors group">
-                    <span className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse flex-shrink-0" />
+                    <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">
                         {s.firstUserMessage || <span className="text-ink-faint italic">empty session</span>}
