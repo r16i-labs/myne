@@ -59,6 +59,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
   let assistantMessages = 0
   let inputTokens = 0
   let outputTokens = 0
+  let cacheCreationTokens = 0
+  let cacheReadTokens = 0
   const models = new Set<string>()
   const toolCalls: Record<string, number> = {}
   let entrypoint = ''
@@ -119,6 +121,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
       if (msg.usage) {
         inputTokens += msg.usage.input_tokens || 0
         outputTokens += msg.usage.output_tokens || 0
+        cacheCreationTokens += msg.usage.cache_creation_input_tokens || 0
+        cacheReadTokens += msg.usage.cache_read_input_tokens || 0
       }
 
       if (Array.isArray(msg.content)) {
@@ -162,6 +166,8 @@ export function parseSessionFile(filePath: string): SessionMeta | null {
     turns: userTurns,
     inputTokens,
     outputTokens,
+    cacheCreationTokens,
+    cacheReadTokens,
     models: modelArr,
     primaryModel,
     toolCalls,
@@ -318,6 +324,8 @@ function buildDailyStats(sessions: SessionMeta[], days = 60): DayStats[] {
       count: 0,
       inputTokens: 0,
       outputTokens: 0,
+      cacheCreationTokens: 0,
+      cacheReadTokens: 0,
     })
   }
 
@@ -330,6 +338,8 @@ function buildDailyStats(sessions: SessionMeta[], days = 60): DayStats[] {
       count: existing.count + 1,
       inputTokens: existing.inputTokens + session.inputTokens,
       outputTokens: existing.outputTokens + session.outputTokens,
+      cacheCreationTokens: existing.cacheCreationTokens + session.cacheCreationTokens,
+      cacheReadTokens: existing.cacheReadTokens + session.cacheReadTokens,
     })
   }
 
@@ -345,6 +355,8 @@ function buildProjectStats(sessions: SessionMeta[]): ProjectStats[] {
       existing.sessions++
       existing.inputTokens += session.inputTokens
       existing.outputTokens += session.outputTokens
+      existing.cacheCreationTokens += session.cacheCreationTokens
+      existing.cacheReadTokens += session.cacheReadTokens
       existing.totalToolCalls += session.totalToolCalls
       if (session.startTime > existing.lastActive) {
         existing.lastActive = session.startTime
@@ -356,6 +368,8 @@ function buildProjectStats(sessions: SessionMeta[]): ProjectStats[] {
         sessions: 1,
         inputTokens: session.inputTokens,
         outputTokens: session.outputTokens,
+        cacheCreationTokens: session.cacheCreationTokens,
+        cacheReadTokens: session.cacheReadTokens,
         totalToolCalls: session.totalToolCalls,
         lastActive: session.startTime,
       })
@@ -402,6 +416,8 @@ export function getOverviewData(): OverviewData {
 
   const totalInputTokens = sessions.reduce((s, x) => s + x.inputTokens, 0)
   const totalOutputTokens = sessions.reduce((s, x) => s + x.outputTokens, 0)
+  const totalCacheCreationTokens = sessions.reduce((s, x) => s + x.cacheCreationTokens, 0)
+  const totalCacheReadTokens = sessions.reduce((s, x) => s + x.cacheReadTokens, 0)
   const totalToolCalls = sessions.reduce((s, x) => s + x.totalToolCalls, 0)
 
   const projectSlugs = new Set(sessions.map(s => s.projectSlug))
@@ -411,6 +427,8 @@ export function getOverviewData(): OverviewData {
     totalProjects: projectSlugs.size,
     totalInputTokens,
     totalOutputTokens,
+    totalCacheCreationTokens,
+    totalCacheReadTokens,
     totalToolCalls,
     activeSessions,
     dailyStats: buildDailyStats(sessions, 30),

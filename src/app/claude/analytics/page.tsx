@@ -25,7 +25,7 @@ export default function ClaudeAnalyticsPage() {
       <div className="card mb-6">
         <div className="px-5 py-3.5 border-b border-line">
           <h2 className="microlabel">Token usage over time</h2>
-          <p className="text-xs text-ink-faint mt-1">Input and output tokens per day</p>
+          <p className="text-xs text-ink-faint mt-1">Input, output, and cache tokens per day (stacked)</p>
         </div>
         <div className="p-5">
           <TokensChart data={data.dailyStats} days={60} />

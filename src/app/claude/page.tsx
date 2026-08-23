@@ -33,7 +33,11 @@ export default function ClaudeDashboardPage() {
 
   if (!data) return null
 
-  const totalTokens = data.totalInputTokens + data.totalOutputTokens
+  const totalTokens =
+    data.totalInputTokens +
+    data.totalOutputTokens +
+    data.totalCacheCreationTokens +
+    data.totalCacheReadTokens
   const activeSessions = data.activeSessions
 
   // Build a map from sessionId → SessionMeta for timing + linking
@@ -53,10 +57,11 @@ export default function ClaudeDashboardPage() {
         <p className="system-state hidden sm:inline-flex">Local index · Read only</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
         <StatCard label="Sessions" value={formatNumber(data.totalSessions)} />
         <StatCard label="Projects" value={data.totalProjects} />
         <StatCard label="Total tokens" value={formatNumber(totalTokens)} sub={`${formatNumber(data.totalInputTokens)} in · ${formatNumber(data.totalOutputTokens)} out`} />
+        <StatCard label="Cache reads" value={formatNumber(data.totalCacheReadTokens)} sub={`${formatNumber(data.totalCacheCreationTokens)} written`} />
         <StatCard label="Tool calls" value={formatNumber(data.totalToolCalls)} />
         <StatCard label="Models used" value={new Set(data.modelBreakdown.map(m => shortModelName(m.model))).size} sub={Array.from(new Set(data.modelBreakdown.map(m => shortModelName(m.model)))).join(' · ')} />
       </div>

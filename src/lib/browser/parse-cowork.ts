@@ -56,6 +56,8 @@ function buildCoworkSessionMeta(
   let assistantMessages = 0
   let inputTokens = 0
   let outputTokens = 0
+  let cacheCreationTokens = 0
+  let cacheReadTokens = 0
   const models = new Set<string>()
   const toolCalls: Record<string, number> = {}
   let firstUserText = ''
@@ -96,6 +98,8 @@ function buildCoworkSessionMeta(
       if (msg.usage) {
         inputTokens += msg.usage.input_tokens || 0
         outputTokens += msg.usage.output_tokens || 0
+        cacheCreationTokens += msg.usage.cache_creation_input_tokens || 0
+        cacheReadTokens += msg.usage.cache_read_input_tokens || 0
       }
       if (Array.isArray(msg.content)) {
         for (const block of msg.content) {
@@ -142,6 +146,8 @@ function buildCoworkSessionMeta(
     turns: userTurns,
     inputTokens,
     outputTokens,
+    cacheCreationTokens,
+    cacheReadTokens,
     models: modelArr,
     primaryModel,
     toolCalls,

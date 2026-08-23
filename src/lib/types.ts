@@ -71,6 +71,8 @@ export interface SessionMeta {
   turns: number
   inputTokens: number
   outputTokens: number
+  cacheCreationTokens: number
+  cacheReadTokens: number
   models: string[]
   primaryModel: string
   toolCalls: Record<string, number>
@@ -101,6 +103,8 @@ export interface DayStats {
   count: number
   inputTokens: number
   outputTokens: number
+  cacheCreationTokens: number
+  cacheReadTokens: number
 }
 
 export interface ProjectStats {
@@ -109,6 +113,8 @@ export interface ProjectStats {
   sessions: number
   inputTokens: number
   outputTokens: number
+  cacheCreationTokens: number
+  cacheReadTokens: number
   totalToolCalls: number
   lastActive: string
 }
@@ -149,6 +155,8 @@ export interface OverviewData {
   totalProjects: number
   totalInputTokens: number
   totalOutputTokens: number
+  totalCacheCreationTokens: number
+  totalCacheReadTokens: number
   totalToolCalls: number
   activeSessions: ActiveSessionInfo[]
   dailyStats: DayStats[]

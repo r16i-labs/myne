@@ -57,6 +57,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   let assistantMessages = 0
   let inputTokens = 0
   let outputTokens = 0
+  let cacheCreationTokens = 0
+  let cacheReadTokens = 0
   const models = new Set<string>()
   const toolCalls: Record<string, number> = {}
   let entrypoint = ''
@@ -123,6 +125,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
       if (msg.usage) {
         inputTokens += msg.usage.input_tokens || 0
         outputTokens += msg.usage.output_tokens || 0
+        cacheCreationTokens += msg.usage.cache_creation_input_tokens || 0
+        cacheReadTokens += msg.usage.cache_read_input_tokens || 0
       }
       if (Array.isArray(msg.content)) {
         for (const block of msg.content) {
@@ -164,6 +168,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     turns: userTurns,
     inputTokens,
     outputTokens,
+    cacheCreationTokens,
+    cacheReadTokens,
     models: modelArr,
     primaryModel,
     toolCalls,
@@ -257,7 +263,7 @@ function buildDailyStats(sessions: SessionMeta[], days = 60): DayStats[] {
     const d = new Date(now)
     d.setDate(d.getDate() - i)
     const dateStr = d.toISOString().split('T')[0]
-    statsMap.set(dateStr, { date: dateStr, count: 0, inputTokens: 0, outputTokens: 0 })
+    statsMap.set(dateStr, { date: dateStr, count: 0, inputTokens: 0, outputTokens: 0, cacheCreationTokens: 0, cacheReadTokens: 0 })
   }
   for (const s of sessions) {
     const dateStr = s.startTime.split('T')[0]
@@ -268,6 +274,8 @@ function buildDailyStats(sessions: SessionMeta[], days = 60): DayStats[] {
       count: ex.count + 1,
       inputTokens: ex.inputTokens + s.inputTokens,
       outputTokens: ex.outputTokens + s.outputTokens,
+      cacheCreationTokens: ex.cacheCreationTokens + s.cacheCreationTokens,
+      cacheReadTokens: ex.cacheReadTokens + s.cacheReadTokens,
     })
   }
   return Array.from(statsMap.values())
@@ -281,6 +289,8 @@ function buildProjectStats(sessions: SessionMeta[]): ProjectStats[] {
       ex.sessions++
       ex.inputTokens += s.inputTokens
       ex.outputTokens += s.outputTokens
+      ex.cacheCreationTokens += s.cacheCreationTokens
+      ex.cacheReadTokens += s.cacheReadTokens
       ex.totalToolCalls += s.totalToolCalls
       if (s.startTime > ex.lastActive) ex.lastActive = s.startTime
     } else {
@@ -290,6 +300,8 @@ function buildProjectStats(sessions: SessionMeta[]): ProjectStats[] {
         sessions: 1,
         inputTokens: s.inputTokens,
         outputTokens: s.outputTokens,
+        cacheCreationTokens: s.cacheCreationTokens,
+        cacheReadTokens: s.cacheReadTokens,
         totalToolCalls: s.totalToolCalls,
         lastActive: s.startTime,
       })
@@ -327,6 +339,8 @@ export function buildOverviewData(sessions: SessionMeta[], activeSessions: Activ
     totalProjects: new Set(sessions.map(s => s.projectSlug)).size,
     totalInputTokens: sessions.reduce((s, x) => s + x.inputTokens, 0),
     totalOutputTokens: sessions.reduce((s, x) => s + x.outputTokens, 0),
+    totalCacheCreationTokens: sessions.reduce((s, x) => s + x.cacheCreationTokens, 0),
+    totalCacheReadTokens: sessions.reduce((s, x) => s + x.cacheReadTokens, 0),
     totalToolCalls: sessions.reduce((s, x) => s + x.totalToolCalls, 0),
     activeSessions,
     dailyStats: buildDailyStats(sessions, 30),
