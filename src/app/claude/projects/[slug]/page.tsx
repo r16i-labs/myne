@@ -28,7 +28,14 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
     const projectPath = sessions[0]?.projectPath ?? ''
     const totalTokens = sessions.reduce((s, x) => s + x.inputTokens + x.outputTokens, 0)
     const totalToolCalls = sessions.reduce((s, x) => s + x.totalToolCalls, 0)
-    const allModels = new Set(sessions.flatMap(s => s.models))
+    // Dedup by display label (shortModelName collapses e.g. all Opus versions
+    // to "Opus"), keeping one representative raw id per label for the badge.
+    const modelByLabel = new Map<string, string>()
+    for (const m of sessions.flatMap(s => s.models)) {
+      const label = shortModelName(m)
+      if (!modelByLabel.has(label)) modelByLabel.set(label, m)
+    }
+    const allModels = Array.from(modelByLabel.values())
     const toolMap = new Map<string, number>()
     for (const s of sessions) for (const [n, c] of Object.entries(s.toolCalls)) toolMap.set(n, (toolMap.get(n) || 0) + c)
     const topTools = Array.from(toolMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
@@ -58,7 +65,7 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
         <h1 className="font-display text-3xl text-ink">{projectDisplayName(projectPath)}</h1>
         <p className="text-xs text-ink-faint font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
-          {Array.from(allModels).map(m => (
+          {allModels.map(m => (
             <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
               {shortModelName(m)}
             </span>
