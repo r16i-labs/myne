@@ -7,8 +7,11 @@ export const chart = {
   claude: '#e7b85b',
   codex: '#6aa7ff',
 
-  /** Categorical series order for multi-series charts */
-  series: ['#e7b85b', '#6aa7ff', '#65c7d2', '#f0a868', '#59d499', '#a78bfa', '#d77f62', '#82b6c9'],
+  /** Categorical series order for multi-series charts.
+   *  Ordered for max hue separation in the first slots — warm/cool/green/purple —
+   *  so 4-way charts (model breakdown, token stack) never place two look-alikes
+   *  adjacent. Reordering here restyles every multi-series chart. */
+  series: ['#e7b85b', '#6aa7ff', '#59d499', '#a78bfa', '#65c7d2', '#f0a868', '#d77f62', '#82b6c9'],
 
   /** Axis/tick text, matches --ink-faint */
   axis: '#848e9a',
