@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, use } from 'react'
+import { useMemo, use, useCallback } from 'react'
 import Link from 'next/link'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
+import { searchCodexEntries } from '@/lib/browser/parse-codex'
+import ConversationSearch from '@/components/ConversationSearch'
 import { formatDistanceToNow } from 'date-fns'
 
 interface Props {
@@ -24,7 +26,12 @@ function formatDurationMs(ms: number): string {
 export default function CodexProjectDetailPage({ params }: Props) {
   const { slug } = use(params)
   const cwd = decodeURIComponent(slug)
-  const { codex } = useData()
+  const { codex, loadCodexSessionDetail } = useData()
+
+  const searchSession = useCallback(async (id: string, query: string) => {
+    const detail = await loadCodexSessionDetail(id)
+    return detail ? searchCodexEntries(detail.entries, query) : null
+  }, [loadCodexSessionDetail])
 
   const { sessions, projectName, projectPath, totalTokens, allModels, lastActive } = useMemo(() => {
     const all = codex.data?.sessions ?? []
@@ -85,6 +92,19 @@ export default function CodexProjectDetailPage({ params }: Props) {
             <p className="mt-3 font-mono text-2xl text-ink tabular-nums leading-none">{stat.value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="mb-6">
+        <div className="mb-3">
+          <h2 className="microlabel">Search conversations</h2>
+          <p className="text-xs text-ink-faint mt-1">Find which sessions discussed a topic — searches your messages and the agent&apos;s replies across this project.</p>
+        </div>
+        <ConversationSearch
+          sessions={sessions.map(s => ({ id: s.id, title: s.firstUserMessage, timeLabel: relativeTime(s.createdAt) }))}
+          search={searchSession}
+          basePath="/codex"
+          agent="codex"
+        />
       </div>
 
       <div className="card overflow-hidden">

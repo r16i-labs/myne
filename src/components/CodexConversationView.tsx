@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber } from '@/lib/utils'
 function TerminalBlock({
   name,
   args,
-  output,
+  output: rawOutput,
   timestamp,
   inputTokens,
   outputTokens,
@@ -20,6 +20,9 @@ function TerminalBlock({
   outputTokens?: number
 }) {
   const [expanded, setExpanded] = useState(false)
+  // Defensive: parser normalizes this to a string, but guard against any
+  // non-string value slipping through so string ops below never crash.
+  const output = typeof rawOutput === 'string' ? rawOutput : rawOutput == null ? undefined : String(rawOutput)
   const cmd = (args.cmd as string) || JSON.stringify(args)
   const workdir = args.workdir as string | undefined
   const isLongOutput = (output?.length ?? 0) > 300

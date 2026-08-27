@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo, use } from 'react'
+import { useMemo, use, useCallback } from 'react'
 import Link from 'next/link'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass } from '@/lib/utils'
+import { searchSessionEntries } from '@/lib/browser/parse-claude'
 import SessionsTable from '@/components/SessionsTable'
+import ConversationSearch from '@/components/ConversationSearch'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -13,7 +15,12 @@ interface Props {
 export default function ClaudeProjectDetailPage({ params }: Props) {
   const { slug } = use(params)
   const decodedSlug = decodeURIComponent(slug)
-  const { claudeView } = useData()
+  const { claudeView, loadClaudeSessionDetail } = useData()
+
+  const searchSession = useCallback(async (id: string, query: string) => {
+    const detail = await loadClaudeSessionDetail(id)
+    return detail ? searchSessionEntries(detail.entries, query) : null
+  }, [loadClaudeSessionDetail])
 
   const { sessions, projectPath, totalTokens, totalToolCalls, allModels, topTools } = useMemo(() => {
     const all = claudeView?.sessions ?? []
@@ -88,6 +95,19 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
           </div>
         </div>
       )}
+
+      <div className="mb-6">
+        <div className="mb-3">
+          <h2 className="microlabel">Search conversations</h2>
+          <p className="text-xs text-ink-faint mt-1">Find which sessions discussed a topic — searches your messages and the agent&apos;s replies across this project.</p>
+        </div>
+        <ConversationSearch
+          sessions={sessions.map(s => ({ id: s.id, title: s.firstUserMessage, timeLabel: formatRelativeTime(s.startTime) }))}
+          search={searchSession}
+          basePath="/claude"
+          agent="claude"
+        />
+      </div>
 
       <div className="card overflow-hidden">
         <div className="px-5 py-3.5 border-b border-line">

@@ -171,6 +171,20 @@ export interface SessionDetail {
   entries: SessionEntry[]
 }
 
+// ── Conversation content search (shared by Claude + Codex) ──────────────────────
+
+export interface SessionSearchSnippet {
+  role: 'user' | 'assistant'
+  /** Text window around the match, with surrounding context trimmed. */
+  snippet: string
+}
+
+export interface SessionSearchResult {
+  /** Total number of match occurrences across the session. */
+  count: number
+  snippets: SessionSearchSnippet[]
+}
+
 export interface AnalyticsData {
   dailyStats: DayStats[]
   toolUsage: Array<{ name: string; count: number }>

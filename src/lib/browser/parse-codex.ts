@@ -19,7 +19,9 @@ import type {
   ShellCommandPattern,
   ShellCommandCategory,
   ShellCommandsData,
+  SessionSearchResult,
 } from '../types'
+import { makeSnippet, buildQueryRegex } from './search'
 
 // ── sql.js initialisation ──────────────────────────────────────────────────────
 
@@ -398,6 +400,57 @@ export async function buildCodexCommandsFull(
 
 // ── Session detail ─────────────────────────────────────────────────────────────
 
+/**
+ * Codex `function_call_output.output` is usually a string, but some rollout
+ * versions store a structured object (e.g. `{ output, metadata }`). Normalize
+ * to a string so downstream string ops (split/slice) never crash.
+ */
+function coerceToolOutput(raw: unknown): string {
+  if (raw == null) return ''
+  if (typeof raw === 'string') return raw
+  if (typeof raw === 'object') {
+    const o = raw as Record<string, unknown>
+    if (typeof o.output === 'string') return o.output
+    if (typeof o.content === 'string') return o.content
+    try { return JSON.stringify(raw) } catch { return String(raw) }
+  }
+  return String(raw)
+}
+
+/**
+ * Search one Codex session's entries for `query` (separator-insensitive, case-
+ * insensitive). Matches your messages and the agent's replies; tool calls and
+ * tool output are excluded. Mirrors `searchSessionEntries` in parse-claude.ts.
+ */
+export function searchCodexEntries(
+  entries: CodexConversationEntry[],
+  query: string,
+  maxSnippets = 3,
+): SessionSearchResult {
+  const re = buildQueryRegex(query)
+  if (!re) return { count: 0, snippets: [] }
+
+  let count = 0
+  const snippets: SessionSearchResult['snippets'] = []
+
+  for (const entry of entries) {
+    if (entry.type !== 'user' && entry.type !== 'assistant') continue
+    const text = entry.text
+    if (!text) continue
+    re.lastIndex = 0
+    let m: RegExpExecArray | null
+    while ((m = re.exec(text)) !== null) {
+      count++
+      if (snippets.length < maxSnippets) {
+        snippets.push({ role: entry.type, snippet: makeSnippet(text, m.index, m[0].length) })
+      }
+      if (m[0].length === 0) re.lastIndex++ // guard against zero-width matches
+    }
+  }
+
+  return { count, snippets }
+}
+
 export async function loadCodexSessionDetail(
   codexHandle: FileSystemDirectoryHandle,
   thread: RichThread
@@ -464,7 +517,7 @@ export async function loadCodexSessionDetail(
       entries.push({ type: 'tool_call', toolName: name, toolArgs: args, callId, timestamp: ts })
     } else if (p.type === 'function_call_output') {
       const callId = (p.call_id as string) || ''
-      entries.push({ type: 'tool_result', toolName: callIdToName[callId] || 'unknown', toolOutput: (p.output as string) || '', callId, timestamp: ts })
+      entries.push({ type: 'tool_result', toolName: callIdToName[callId] || 'unknown', toolOutput: coerceToolOutput(p.output), callId, timestamp: ts })
     }
   }
 

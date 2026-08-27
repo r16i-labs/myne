@@ -20,7 +20,9 @@ import type {
   ShellCommandsData,
   ShellCommandPattern,
   ShellCommandCategory,
+  SessionSearchResult,
 } from '../types'
+import { makeSnippet, buildQueryRegex } from './search'
 
 function slugToDisplayPath(slug: string): string {
   return '/' + slug.replace(/^-/, '').replace(/-/g, '/')
@@ -252,6 +254,67 @@ export async function getSessionDetail(
   }
 
   return { meta: session, entries }
+}
+
+// ── Conversation content search ────────────────────────────────────────────────
+//
+// Full-text search over the visible conversation (your messages + the agent's
+// text/thinking). Tool calls and tool output are excluded — this matches what
+// you and the agent actually said. Reusable across project-scoped and (future)
+// global session search: callers supply the entries, this stays pure.
+
+/** Pull the searchable text blocks from one entry, or null if it holds none. */
+function entrySearchableText(entry: SessionEntry): { role: 'user' | 'assistant'; texts: string[] } | null {
+  if (entry.type !== 'user' && entry.type !== 'assistant') return null
+  if (entry.isCompactSummary) return null
+  const content = entry.message?.content
+  const texts: string[] = []
+  if (typeof content === 'string') {
+    texts.push(content)
+  } else if (Array.isArray(content)) {
+    for (const b of content) {
+      if (b.type === 'text' && b.text) texts.push(b.text)
+      else if (b.type === 'thinking' && b.thinking) texts.push(b.thinking)
+    }
+  }
+  if (texts.length === 0) return null
+  return { role: entry.type, texts }
+}
+
+/**
+ * Search one session's entries for `query` (separator-insensitive, case-
+ * insensitive). Returns the total occurrence count and up to `maxSnippets`
+ * context windows.
+ */
+export function searchSessionEntries(
+  entries: SessionEntry[],
+  query: string,
+  maxSnippets = 3,
+): SessionSearchResult {
+  const re = buildQueryRegex(query)
+  if (!re) return { count: 0, snippets: [] }
+
+  let count = 0
+  const snippets: SessionSearchResult['snippets'] = []
+
+  for (const entry of entries) {
+    const ext = entrySearchableText(entry)
+    if (!ext) continue
+    for (const text of ext.texts) {
+      if (ext.role === 'user' && isHarnessNoise(text)) continue
+      re.lastIndex = 0
+      let m: RegExpExecArray | null
+      while ((m = re.exec(text)) !== null) {
+        count++
+        if (snippets.length < maxSnippets) {
+          snippets.push({ role: ext.role, snippet: makeSnippet(text, m.index, m[0].length) })
+        }
+        if (m[0].length === 0) re.lastIndex++ // guard against zero-width matches
+      }
+    }
+  }
+
+  return { count, snippets }
 }
 
 // ── Derived stats (pure computation, same logic as server version) ─────────────
