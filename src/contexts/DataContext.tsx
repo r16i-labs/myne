@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo } 
 import posthog from 'posthog-js'
 import {
   saveHandle, loadHandle, removeHandle, verifyPermission, isFSAccessSupported,
+  saveClaudeExtras, loadClaudeExtras, type StoredProfile,
 } from '@/lib/browser/fs-access'
 import {
   getAllSessions, getActiveSessions, getSessionDetail,
@@ -44,6 +45,36 @@ interface ClaudeState {
 // The slice mirrors ClaudeState; its data uses the same ClaudeData shape.
 type CoworkState = ClaudeState
 
+// One extra Claude folder (a second subscription, e.g. ~/.claude-work). Mirrors
+// the primary slice but the handle is always present (an extra can't exist
+// unconnected), plus an id/name so it can be filtered and removed.
+export interface ClaudeProfile {
+  id: string
+  name: string
+  handle: FileSystemDirectoryHandle
+  data: ClaudeData | null
+  loading: boolean
+  error: string | null
+  lastUpdated: Date | null
+}
+
+// A selectable source in the Claude view's filter dropdown.
+export interface ClaudeSource {
+  id: string          // 'default' for ~/.claude, else the profile id
+  name: string
+  count: number | null // session count; null while loading
+  removable: boolean
+}
+
+// ~/.claude → Default; ~/.claude-work → Work; ~/.claude_personal → Personal.
+function deriveProfileName(dirName?: string): string {
+  const base = (dirName ?? '').replace(/^\./, '')
+  if (!base || base === 'claude') return 'Default'
+  const rest = base.replace(/^claude[-_]?/, '')
+  if (!rest) return 'Default'
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
 // ── Codex slice ────────────────────────────────────────────────────────────────
 
 export interface CodexData {
@@ -75,13 +106,23 @@ interface DataContextValue {
   loadClaudeCommands: () => Promise<void>
   loadClaudeSessionDetail: (id: string) => Promise<SessionDetail | null>
 
+  // Extra Claude folders (additional subscriptions). Primary stays in `claude`.
+  claudeExtra: ClaudeProfile[]
+  addClaudeFolder: () => Promise<void>
+  removeClaudeProfile: (id: string) => void
+
+  // Which source the merged Claude view is scoped to ('all' or a source id).
+  claudeSources: ClaudeSource[]
+  claudeFilter: string
+  setClaudeFilter: (id: string) => void
+
   // Cowork connection slice (optional, additive)
   cowork: CoworkState
   connectCowork: () => Promise<void>
   disconnectCowork: () => void
   refreshCowork: () => Promise<void>
 
-  // Merged Code + Cowork view consumed by the /claude pages
+  // Merged (and filtered) Code + Cowork view consumed by the /claude pages
   claudeView: ClaudeData | null
 
   // Codex
@@ -108,6 +149,8 @@ export function useData() {
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [claude, setClaude] = useState<ClaudeState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
+  const [claudeExtra, setClaudeExtra] = useState<ClaudeProfile[]>([])
+  const [claudeFilter, setClaudeFilter] = useState<string>('all')
   const [cowork, setCowork] = useState<CoworkState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [codex, setCodex] = useState<CodexState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null, _loaded: null })
   // Start optimistic so SSR HTML and the first client render agree (avoids a
@@ -130,6 +173,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             setClaude(s => ({ ...s, handle: ch, loading: true }))
             parseClaude(ch, 'restore')
           }
+        }
+      } catch { /* ignore */ }
+
+      try {
+        const extras = await loadClaudeExtras()
+        for (const p of extras) {
+          const ok = await verifyPermission(p.handle)
+          if (!ok) continue
+          setClaudeExtra(list => [...list, { ...p, data: null, loading: true, error: null, lastUpdated: null }])
+          parseClaudeExtra(p.id, p.handle)
         }
       } catch { /* ignore */ }
 
@@ -160,23 +213,47 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // ── Claude helpers ─────────────────────────────────────────────────────────
 
+  // Reads + aggregates one Claude folder. Active sessions live inside overview.
+  async function loadClaudeFolder(handle: FileSystemDirectoryHandle): Promise<ClaudeData> {
+    const [sessions, active] = await Promise.all([
+      getAllSessions(handle),
+      getActiveSessions(handle),
+    ])
+    return {
+      sessions,
+      overview: buildOverviewData(sessions, active),
+      analytics: buildAnalyticsData(sessions),
+      tools: buildToolsData(sessions),
+      commands: null,
+    }
+  }
+
+  // Parse an extra folder and fold the result into the claudeExtra list by id.
+  async function parseClaudeExtra(id: string, handle: FileSystemDirectoryHandle) {
+    setClaudeExtra(list => list.map(p => p.id === id ? { ...p, loading: true, error: null } : p))
+    try {
+      const data = await loadClaudeFolder(handle)
+      setClaudeExtra(list => list.map(p => p.id === id
+        ? { ...p, handle, data, loading: false, error: null, lastUpdated: new Date() }
+        : p))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      setClaudeExtra(list => list.map(p => p.id === id ? { ...p, loading: false, error: msg } : p))
+    }
+  }
+
   async function parseClaude(
     handle: FileSystemDirectoryHandle,
     reason: 'connect' | 'refresh' | 'restore' = 'restore',
   ) {
     setClaude(s => ({ ...s, loading: true, error: null }))
     try {
-      const [sessions, active] = await Promise.all([
-        getAllSessions(handle),
-        getActiveSessions(handle),
-      ])
-      const overview = buildOverviewData(sessions, active)
-      const analytics = buildAnalyticsData(sessions)
-      const tools = buildToolsData(sessions)
+      const data = await loadClaudeFolder(handle)
+      const { sessions, overview } = data
       setClaude(s => ({
         ...s,
         handle,
-        data: { sessions, overview, analytics, tools, commands: null },
+        data,
         loading: false,
         error: null,
         lastUpdated: new Date(),
@@ -216,13 +293,48 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const disconnectClaude = useCallback(() => {
     removeHandle('claude').catch(() => {})
+    saveClaudeExtras([]).catch(() => {})
     setClaude({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
+    setClaudeExtra([])
+    setClaudeFilter('all')
   }, [])
 
   const refreshClaude = useCallback(async () => {
-    if (!claude.handle) return
-    await parseClaude(claude.handle, 'refresh')
-  }, [claude.handle])
+    if (claude.handle) await parseClaude(claude.handle, 'refresh')
+    await Promise.all(claudeExtra.map(p => parseClaudeExtra(p.id, p.handle)))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claude.handle, claudeExtra])
+
+  // Pick and add another Claude folder as a named, filterable profile.
+  const addClaudeFolder = useCallback(async () => {
+    if (!fsSupported) return
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'claude-dir', mode: 'read' })
+      const id = crypto.randomUUID()
+      // Auto-name from the folder; disambiguate against existing names.
+      const used = new Set([deriveProfileName(claude.handle?.name), ...claudeExtra.map(p => p.name)])
+      let name = deriveProfileName(handle.name)
+      for (let n = 2; used.has(name); n++) name = `${deriveProfileName(handle.name)} ${n}`
+      const next = [...claudeExtra, { id, name, handle, data: null, loading: true, error: null, lastUpdated: null }]
+      setClaudeExtra(next)
+      saveClaudeExtras(next.map(({ id, name, handle }) => ({ id, name, handle }))).catch(() => {})
+      await parseClaudeExtra(id, handle)
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        // Surface on the primary slice — the only error channel the layout reads.
+        setClaude(s => ({ ...s, error: 'Could not open folder' }))
+      }
+    }
+  }, [fsSupported, claude.handle, claudeExtra])
+
+  const removeClaudeProfile = useCallback((id: string) => {
+    setClaudeExtra(list => {
+      const next = list.filter(p => p.id !== id)
+      saveClaudeExtras(next.map(({ id, name, handle }) => ({ id, name, handle }))).catch(() => {})
+      return next
+    })
+    setClaudeFilter(f => (f === id ? 'all' : f))
+  }, [])
 
   // Lazy-loads Bash command data for both Code and Cowork (merged in claudeView).
   const loadClaudeCommands = useCallback(async () => {
@@ -232,22 +344,35 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setClaude(s => s.data ? { ...s, data: { ...s.data, commands } } : s)
       } catch { /* ignore */ }
     }
+    await Promise.all(claudeExtra.map(async p => {
+      if (!p.data || p.data.commands) return
+      try {
+        const commands = await buildCommandsDataFull(p.handle)
+        setClaudeExtra(list => list.map(x => x.id === p.id && x.data
+          ? { ...x, data: { ...x.data, commands } } : x))
+      } catch { /* ignore */ }
+    }))
     if (cowork.handle && !cowork.data?.commands) {
       try {
         const commands = await buildCoworkCommandsFull(cowork.handle)
         setCowork(s => s.data ? { ...s, data: { ...s.data, commands } } : s)
       } catch { /* ignore */ }
     }
-  }, [claude.handle, claude.data?.commands, cowork.handle, cowork.data?.commands])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claude.handle, claude.data?.commands, claudeExtra, cowork.handle, cowork.data?.commands])
 
-  // Source-aware: dispatches to the Code or Cowork loader based on the session's origin.
+  // Source-aware: dispatches to the Code, extra-folder, or Cowork loader by origin.
   const loadClaudeSessionDetail = useCallback(async (id: string): Promise<SessionDetail | null> => {
     const codeSession = claude.data?.sessions.find(s => s.id === id)
     if (codeSession && claude.handle) return getSessionDetail(claude.handle, codeSession)
+    for (const p of claudeExtra) {
+      const s = p.data?.sessions.find(s => s.id === id)
+      if (s && p.handle) return getSessionDetail(p.handle, s)
+    }
     const coworkSession = cowork.data?.sessions.find(s => s.id === id)
     if (coworkSession && cowork.handle) return getCoworkSessionDetail(cowork.handle, coworkSession)
     return null
-  }, [claude.handle, claude.data, cowork.handle, cowork.data])
+  }, [claude.handle, claude.data, claudeExtra, cowork.handle, cowork.data])
 
   // ── Cowork helpers ─────────────────────────────────────────────────────────
 
@@ -313,19 +438,43 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // ── Merged Code + Cowork view ──────────────────────────────────────────────
 
+  // The selectable sources shown in the filter (primary + extras). Cowork is a
+  // separate axis (surface type) filtered on the sessions page, not here.
+  const claudeSources = useMemo<ClaudeSource[]>(() => {
+    const sources: ClaudeSource[] = []
+    if (claude.handle) {
+      sources.push({ id: 'default', name: deriveProfileName(claude.handle.name), count: claude.data?.sessions.length ?? null, removable: false })
+    }
+    for (const p of claudeExtra) {
+      sources.push({ id: p.id, name: p.name, count: p.loading ? null : (p.data?.sessions.length ?? 0), removable: true })
+    }
+    return sources
+  }, [claude.handle, claude.data, claudeExtra])
+
   const claudeView = useMemo<ClaudeData | null>(() => {
-    if (!claude.data && !cowork.data) return null
-    const sessions = [...(claude.data?.sessions ?? []), ...(cowork.data?.sessions ?? [])]
+    // Pick which Claude folders contribute. Cowork only rides along in 'all'.
+    const all = claudeFilter === 'all'
+    const datas: ClaudeData[] = []
+    if (all || claudeFilter === 'default') { if (claude.data) datas.push(claude.data) }
+    for (const p of claudeExtra) {
+      if ((all || claudeFilter === p.id) && p.data) datas.push(p.data)
+    }
+    const coworkData = all ? cowork.data : null
+    if (!datas.length && !coworkData) return null
+
+    const sessions = [...datas.flatMap(d => d.sessions), ...(coworkData?.sessions ?? [])]
       .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
-    const active = claude.data?.overview.activeSessions ?? []
+    const active = datas.flatMap(d => d.overview.activeSessions)
+    const commands = [...datas.map(d => d.commands), coworkData?.commands]
+      .reduce<ShellCommandsData | null>((acc, c) => mergeCommands(acc, c), null)
     return {
       sessions,
       overview: buildOverviewData(sessions, active),
       analytics: buildAnalyticsData(sessions),
       tools: buildToolsData(sessions),
-      commands: mergeCommands(claude.data?.commands, cowork.data?.commands),
+      commands,
     }
-  }, [claude.data, cowork.data])
+  }, [claude.data, claudeExtra, cowork.data, claudeFilter])
 
   // ── Codex helpers ──────────────────────────────────────────────────────────
 
@@ -414,6 +563,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       refreshClaude,
       loadClaudeCommands,
       loadClaudeSessionDetail,
+      claudeExtra,
+      addClaudeFolder,
+      removeClaudeProfile,
+      claudeSources,
+      claudeFilter,
+      setClaudeFilter,
       cowork,
       connectCowork,
       disconnectCowork,

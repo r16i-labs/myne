@@ -48,6 +48,38 @@ export async function removeHandle(key: AgentKey): Promise<void> {
   })
 }
 
+// ── Extra Claude folders (multiple ~/.claude-* subscriptions) ────────────────
+// The whole list — handles included — is structured-cloneable, so it lives under
+// one IndexedDB key alongside the single-handle entries above.
+
+export interface StoredProfile {
+  id: string
+  name: string
+  handle: FileSystemDirectoryHandle
+}
+
+const EXTRA_KEY = 'claude:extra'
+
+export async function saveClaudeExtras(profiles: StoredProfile[]): Promise<void> {
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put(profiles, EXTRA_KEY)
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = () => { db.close(); reject(tx.error) }
+  })
+}
+
+export async function loadClaudeExtras(): Promise<StoredProfile[]> {
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const req = tx.objectStore(STORE).get(EXTRA_KEY)
+    req.onsuccess = () => { db.close(); resolve((req.result as StoredProfile[]) ?? []) }
+    req.onerror = () => { db.close(); reject(req.error) }
+  })
+}
+
 export async function verifyPermission(handle: FileSystemDirectoryHandle): Promise<boolean> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const opts = { mode: 'read' as any }

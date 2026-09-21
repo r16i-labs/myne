@@ -51,7 +51,10 @@ function formatLastUpdated(d: Date): string {
 
 export default function Sidebar({ basePath, agent }: SidebarProps) {
   const pathname = usePathname()
-  const { claude, codex, cowork, refreshClaude, refreshCodex, connectCowork, disconnectCowork } = useData()
+  const {
+    claude, codex, cowork, refreshClaude, refreshCodex, connectCowork, disconnectCowork,
+    claudeSources, claudeFilter, setClaudeFilter, addClaudeFolder, removeClaudeProfile,
+  } = useData()
   const items = NAV_ITEMS[agent]
 
   const state = agent === 'claude' ? claude : codex
@@ -154,6 +157,58 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
           )
         })}
       </nav>
+
+      {/* Source filter — Claude view only. Lists ~/.claude plus any extra
+          subscription folders; the selection scopes every /claude page. */}
+      {agent === 'claude' && claude.handle && (
+        <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
+          <p className="microlabel mb-2">Source</p>
+          <div className="space-y-0.5">
+            {claudeSources.length > 1 && (
+              <button
+                onClick={() => setClaudeFilter('all')}
+                className={`w-full text-left px-2 py-1 rounded text-xs font-mono transition-colors ${
+                  claudeFilter === 'all' ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim hover:bg-overlay/50'
+                }`}
+              >
+                All
+              </button>
+            )}
+            {claudeSources.map(src => (
+              <div key={src.id} className="group flex items-center gap-1">
+                <button
+                  onClick={() => setClaudeFilter(src.id)}
+                  className={`flex-1 min-w-0 text-left px-2 py-1 rounded text-xs font-mono truncate transition-colors ${
+                    claudeFilter === src.id ? 'bg-overlay text-claude' : 'text-ink-dim hover:text-ink hover:bg-overlay/50'
+                  }`}
+                >
+                  {src.name}
+                  <span className="text-ink-faint">{src.count === null ? ' · …' : ` · ${src.count}`}</span>
+                </button>
+                {src.removable && (
+                  <button
+                    onClick={() => removeClaudeProfile(src.id)}
+                    title={`Remove ${src.name}`}
+                    className="flex-shrink-0 px-1 text-ink-faint opacity-0 group-hover:opacity-100 hover:text-danger transition-all"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={addClaudeFolder}
+            title="Add another ~/.claude folder"
+            className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded border border-line text-xs font-mono text-ink-faint hover:text-ink-dim hover:border-line-strong transition-colors"
+          >
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Add folder
+          </button>
+        </div>
+      )}
 
       {/* Cowork connect — Claude view only (additive second data source) */}
       {COWORK_ENABLED && agent === 'claude' && (
