@@ -1,13 +1,18 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { SessionMeta } from '@/lib/types'
 import { formatNumber, formatRelativeTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
+import { useListKeys } from '@/hooks/useListKeys'
 
 interface SessionsTableProps {
   sessions: SessionMeta[]
   showProject?: boolean
   basePath?: string
+  /** Enable j/k row selection + Enter to open. */
+  keyboardNav?: boolean
 }
 
 const ENTRYPOINT_LABELS: Record<string, string> = {
@@ -17,7 +22,18 @@ const ENTRYPOINT_LABELS: Record<string, string> = {
   jetbrains: 'JetBrains',
 }
 
-export default function SessionsTable({ sessions, showProject = true, basePath = '' }: SessionsTableProps) {
+export default function SessionsTable({ sessions, showProject = true, basePath = '', keyboardNav = false }: SessionsTableProps) {
+  const router = useRouter()
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([])
+  const selected = useListKeys(
+    keyboardNav ? sessions.length : 0,
+    i => router.push(`${basePath}/sessions/${sessions[i].id}`),
+  )
+
+  useEffect(() => {
+    if (selected >= 0) rowRefs.current[selected]?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
+
   if (sessions.length === 0) {
     return (
       <div className="text-center py-12">
@@ -63,10 +79,11 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {sessions.map(session => (
+          {sessions.map((session, i) => (
             <tr
               key={session.filePath}
-              className="hover:bg-overlay/60 transition-colors group"
+              ref={el => { rowRefs.current[i] = el }}
+              className={`transition-colors group ${keyboardNav && i === selected ? 'bg-overlay' : 'hover:bg-overlay/60'}`}
             >
               {showProject && (
                 <td className="py-3 px-4">

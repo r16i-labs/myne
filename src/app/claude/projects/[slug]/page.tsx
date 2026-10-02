@@ -120,7 +120,7 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
         <div className="px-5 py-3.5 border-b border-line">
           <h2 className="microlabel">Sessions</h2>
         </div>
-        <SessionsTable sessions={sessions} showProject={false} basePath="/claude" />
+        <SessionsTable sessions={sessions} showProject={false} basePath="/claude" keyboardNav />
       </div>
     </div>
   )

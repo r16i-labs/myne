@@ -43,6 +43,7 @@ export default function ClaudeSessionsPage() {
           </svg>
           <input
             type="text"
+            data-search-input
             placeholder="Search sessions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -70,7 +71,7 @@ export default function ClaudeSessionsPage() {
       </div>
 
       <div className="card overflow-hidden">
-        <SessionsTable sessions={sessions} showProject={true} basePath="/claude" />
+        <SessionsTable sessions={sessions} showProject={true} basePath="/claude" keyboardNav />
       </div>
     </div>
   )

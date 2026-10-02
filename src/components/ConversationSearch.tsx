@@ -114,6 +114,7 @@ export default function ConversationSearch({ sessions, search, basePath, agent }
           </svg>
           <input
             type="text"
+            data-search-input
             placeholder="Search what you discussed in these sessions…"
             value={query}
             onChange={e => setQuery(e.target.value)}

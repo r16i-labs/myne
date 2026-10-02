@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { DataProvider } from '@/contexts/DataContext'
 import PosthogProvider from './PosthogProvider'
+import KeyboardShortcuts from '@/components/KeyboardShortcuts'
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PosthogProvider>
           <DataProvider>
             {children}
+            <KeyboardShortcuts />
           </DataProvider>
         </PosthogProvider>
       </body>

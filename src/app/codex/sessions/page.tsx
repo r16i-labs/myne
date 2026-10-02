@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
+import { useListKeys } from '@/hooks/useListKeys'
 import { formatDistanceToNow } from 'date-fns'
 
 function relativeTime(unixSec: number): string {
@@ -24,6 +26,7 @@ function formatDurationMs(ms: number): string {
 
 export default function CodexSessionsPage() {
   const { codex } = useData()
+  const router = useRouter()
   const [search, setSearch] = useState('')
 
   const sessions = useMemo(() => {
@@ -36,6 +39,12 @@ export default function CodexSessionsPage() {
       s.cwd.toLowerCase().includes(q)
     )
   }, [codex.data?.sessions, search])
+
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([])
+  const selected = useListKeys(sessions.length, i => router.push(`/codex/sessions/${sessions[i].id}`))
+  useEffect(() => {
+    if (selected >= 0) rowRefs.current[selected]?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
 
   return (
     <div className="p-8">
@@ -57,6 +66,7 @@ export default function CodexSessionsPage() {
           </svg>
           <input
             type="text"
+            data-search-input
             placeholder="Search sessions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -90,8 +100,12 @@ export default function CodexSessionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {sessions.map(session => (
-                  <tr key={session.id} className="hover:bg-overlay/60 transition-colors cursor-pointer">
+                {sessions.map((session, i) => (
+                  <tr
+                    key={session.id}
+                    ref={el => { rowRefs.current[i] = el }}
+                    className={`transition-colors cursor-pointer ${i === selected ? 'bg-overlay' : 'hover:bg-overlay/60'}`}
+                  >
                     <td className="py-3 px-4">
                       <Link href={`/codex/sessions/${session.id}`} className="block">
                         <span className="text-codex text-xs font-mono">

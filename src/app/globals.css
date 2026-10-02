@@ -311,6 +311,17 @@ button {
   }
 }
 
+/* Command palette (cmdk) — unstyled by default. */
+[cmdk-group-heading] {
+  @apply px-2 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint;
+}
+[cmdk-item] {
+  @apply flex items-center gap-2 px-2 py-2 rounded text-sm text-ink-dim cursor-pointer;
+}
+[cmdk-item][data-selected='true'] {
+  @apply bg-overlay text-ink;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
