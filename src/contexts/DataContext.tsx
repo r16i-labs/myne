@@ -15,13 +15,22 @@ import {
   getAllCoworkSessions, getCoworkSessionDetail, buildCoworkCommandsFull,
 } from '@/lib/browser/parse-cowork'
 import {
-  loadAllCodexData, loadCodexSessionDetail, buildCodexCommandsFull,
+  loadAllCodexData, loadCodexSessionDetail, buildCodexCommandsFull, buildCodexData,
   type CodexLoadedData,
 } from '@/lib/browser/parse-codex'
 import type {
   SessionMeta, OverviewData, AnalyticsData, ToolsData, ShellCommandsData, SessionDetail,
   CodexSession, CodexOverviewData, CodexAnalyticsData, CodexToolsData, CodexSessionDetail,
 } from '@/lib/types'
+
+// Automated sessions (scheduled, headless) hidden from a view by the
+// "Include automations" toggle. Set only on views, and only when hiding.
+export interface HiddenAutomations {
+  runs: number
+  tokens: number
+}
+
+const isAutomation = (s: { origin: string }) => s.origin !== 'interactive'
 
 // ── Claude slice ───────────────────────────────────────────────────────────────
 
@@ -31,6 +40,7 @@ export interface ClaudeData {
   analytics: AnalyticsData
   tools: ToolsData
   commands: ShellCommandsData | null  // null = not yet loaded (lazy)
+  hiddenAutomations?: HiddenAutomations
 }
 
 interface ClaudeState {
@@ -83,6 +93,7 @@ export interface CodexData {
   analytics: CodexAnalyticsData
   tools: CodexToolsData
   commands: ShellCommandsData | null  // null = not yet loaded (lazy)
+  hiddenAutomations?: HiddenAutomations
 }
 
 interface CodexState {
@@ -125,6 +136,13 @@ interface DataContextValue {
   // Merged (and filtered) Code + Cowork view consumed by the /claude pages
   claudeView: ClaudeData | null
 
+  // Whether automated sessions (scheduled tasks, headless runs) appear in the
+  // Claude and Codex views. Off by default: the dashboards show your own work.
+  includeAutomations: boolean
+  setIncludeAutomations: (v: boolean) => void
+  // Automation counts per agent, regardless of the toggle (for the sidebar)
+  automationCounts: { claude: number; codex: number }
+
   // Codex
   codex: CodexState
   connectCodex: () => Promise<void>
@@ -151,6 +169,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [claude, setClaude] = useState<ClaudeState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [claudeExtra, setClaudeExtra] = useState<ClaudeProfile[]>([])
   const [claudeFilter, setClaudeFilter] = useState<string>('all')
+  const [includeAutomations, setIncludeAutomations] = useState(false)
   const [cowork, setCowork] = useState<CoworkState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
   const [codex, setCodex] = useState<CodexState>({ handle: null, data: null, loading: false, error: null, lastUpdated: null, _loaded: null })
   // Start optimistic so SSR HTML and the first client render agree (avoids a
@@ -441,15 +460,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // The selectable sources shown in the filter (primary + extras). Cowork is a
   // separate axis (surface type) filtered on the sessions page, not here.
   const claudeSources = useMemo<ClaudeSource[]>(() => {
+    const count = (d: ClaudeData) => includeAutomations ? d.sessions.length : d.sessions.filter(s => !isAutomation(s)).length
     const sources: ClaudeSource[] = []
     if (claude.handle) {
-      sources.push({ id: 'default', name: deriveProfileName(claude.handle.name), count: claude.data?.sessions.length ?? null, removable: false })
+      sources.push({ id: 'default', name: deriveProfileName(claude.handle.name), count: claude.data ? count(claude.data) : null, removable: false })
     }
     for (const p of claudeExtra) {
-      sources.push({ id: p.id, name: p.name, count: p.loading ? null : (p.data?.sessions.length ?? 0), removable: true })
+      sources.push({ id: p.id, name: p.name, count: p.loading ? null : (p.data ? count(p.data) : 0), removable: true })
     }
     return sources
-  }, [claude.handle, claude.data, claudeExtra])
+  }, [claude.handle, claude.data, claudeExtra, includeAutomations])
 
   const claudeView = useMemo<ClaudeData | null>(() => {
     // Pick which Claude folders contribute. Cowork only rides along in 'all'.
@@ -462,9 +482,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const coworkData = all ? cowork.data : null
     if (!datas.length && !coworkData) return null
 
-    const sessions = [...datas.flatMap(d => d.sessions), ...(coworkData?.sessions ?? [])]
+    const merged = [...datas.flatMap(d => d.sessions), ...(coworkData?.sessions ?? [])]
       .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
+    const hidden = includeAutomations ? [] : merged.filter(isAutomation)
+    const sessions = includeAutomations ? merged : merged.filter(s => !isAutomation(s))
     const active = datas.flatMap(d => d.overview.activeSessions)
+    // ponytail: commands are pre-aggregated per folder, so the toggle doesn't filter them
     const commands = [...datas.map(d => d.commands), coworkData?.commands]
       .reduce<ShellCommandsData | null>((acc, c) => mergeCommands(acc, c), null)
     return {
@@ -473,8 +496,33 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       analytics: buildAnalyticsData(sessions),
       tools: buildToolsData(sessions),
       commands,
+      hiddenAutomations: hidden.length ? {
+        runs: hidden.length,
+        tokens: hidden.reduce((t, s) => t + s.inputTokens + s.outputTokens + s.cacheCreationTokens + s.cacheReadTokens, 0),
+      } : undefined,
     }
-  }, [claude.data, claudeExtra, cowork.data, claudeFilter])
+  }, [claude.data, claudeExtra, cowork.data, claudeFilter, includeAutomations])
+
+  // Codex pages read `codex.data`; swap in a view filtered by the toggle.
+  const codexView = useMemo<CodexData | null>(() => {
+    if (!codex.data || !codex._loaded) return codex.data
+    if (includeAutomations) return codex.data
+    const { _threads, _mcpNames } = codex._loaded
+    const hidden = codex.data.sessions.filter(isAutomation)
+    if (!hidden.length) return codex.data
+    const hiddenIds = new Set(hidden.map(s => s.id))
+    return {
+      ...buildCodexData(_threads.filter(t => !hiddenIds.has(t.id)), _mcpNames),
+      commands: codex.data.commands,
+      hiddenAutomations: { runs: hidden.length, tokens: hidden.reduce((t, s) => t + s.tokensUsed, 0) },
+    }
+  }, [codex.data, codex._loaded, includeAutomations])
+
+  const automationCounts = useMemo(() => ({
+    claude: [claude.data, ...claudeExtra.map(p => p.data), cowork.data]
+      .reduce((n, d) => n + (d?.sessions.filter(isAutomation).length ?? 0), 0),
+    codex: codex.data?.sessions.filter(isAutomation).length ?? 0,
+  }), [claude.data, claudeExtra, cowork.data, codex.data])
 
   // ── Codex helpers ──────────────────────────────────────────────────────────
 
@@ -574,7 +622,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       disconnectCowork,
       refreshCowork,
       claudeView,
-      codex,
+      includeAutomations,
+      setIncludeAutomations,
+      automationCounts,
+      codex: codexView === codex.data ? codex : { ...codex, data: codexView },
       connectCodex,
       disconnectCodex,
       refreshCodex,

@@ -4,7 +4,10 @@ import { useState, useMemo } from 'react'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
 import CodexActivityChart from '@/components/charts/CodexActivityChart'
+import LeashMap, { type LeashPoint } from '@/components/charts/LeashMap'
+import { chart } from '@/lib/theme'
 import StatCard from '@/components/StatCard'
+import { OriginBadge, HiddenAutomationsNote } from '@/components/Automations'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -38,6 +41,19 @@ export default function CodexDashboardPage() {
       .slice(0, 8)
   }, [codex.data?.sessions])
 
+  const leashPoints = useMemo<LeashPoint[]>(() =>
+    // Leash = calls per prompt you typed, so automations never belong here
+    (codex.data?.sessions ?? []).filter(s => s.origin === 'interactive').map(s => ({
+      id: s.id,
+      href: `/codex/sessions/${s.id}`,
+      title: s.title || s.firstUserMessage,
+      prompts: s.userTurns,
+      calls: s.totalToolCalls,
+      durationMs: s.durationMs,
+      startMs: s.createdAt * 1000,
+      color: chart.codex,
+    })), [codex.data?.sessions])
+
   if (!data) return null
 
   return (
@@ -47,6 +63,7 @@ export default function CodexDashboardPage() {
         <p className="microlabel mb-2">Codex / Overview</p>
         <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">Dashboard</h1>
         <p className="text-sm text-ink-dim mt-1">Lifetime usage across all Codex sessions</p>
+        <HiddenAutomationsNote hidden={codex.data?.hiddenAutomations} />
         </div>
         <p className="system-state hidden sm:inline-flex">Local index · Read only</p>
       </div>
@@ -69,6 +86,14 @@ export default function CodexDashboardPage() {
           </div>
         </div>
       )}
+
+      <div className="card mb-6">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Leash map — last 8 weeks</h2>
+          <p className="text-xs text-ink-faint mt-1">How far the agent runs on its own each time you prompt it</p>
+        </div>
+        <LeashMap points={leashPoints} />
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2 card">
@@ -123,6 +148,7 @@ export default function CodexDashboardPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
+                    <OriginBadge origin={session.origin} />
                     <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
                       {session.model}
                     </span>

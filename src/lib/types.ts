@@ -52,7 +52,16 @@ export interface SessionEntry {
   subtype?: string
   isCompactSummary?: boolean
   compactMetadata?: { trigger: string; preTokens: number }
+  // Task/Agent tool results: the subagent's run summary
+  toolUseResult?: { totalToolUseCount?: number }
 }
+
+/**
+ * Who started a session. Anything but 'interactive' is an automation:
+ * scheduled tasks, headless runs (`claude -p`, Agent SDK, `codex exec`),
+ * or a subagent thread spawned by another session.
+ */
+export type SessionOrigin = 'interactive' | 'scheduled' | 'headless' | 'subagent'
 
 export interface SessionMeta {
   id: string
@@ -77,9 +86,14 @@ export interface SessionMeta {
   primaryModel: string
   toolCalls: Record<string, number>
   totalToolCalls: number
+  /** Tool calls made inside Task/Agent subagents launched by this session. */
+  subagentToolCalls?: number
   entrypoint: string
   gitBranch: string
   isSubagent: boolean
+  origin: SessionOrigin
+  /** Scheduled tasks only: the task's name */
+  automationName?: string
   firstUserMessage: string
   compactions: number
   compactionPreTokens: number[]
@@ -212,7 +226,9 @@ export interface CodexSession {
   archived: boolean
   durationMs: number
   userTurns: number
+  totalToolCalls: number
   compactions: number
+  origin: SessionOrigin
 }
 
 export interface CodexDayStats {
@@ -321,6 +337,7 @@ export interface CodexSessionDetail {
     updatedAt: number
     durationMs: number
     source: string
+    origin: SessionOrigin
     approvalMode: string
     cliVersion: string
     gitBranch: string | null

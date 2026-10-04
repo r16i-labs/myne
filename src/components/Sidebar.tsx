@@ -54,6 +54,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
   const {
     claude, codex, cowork, refreshClaude, refreshCodex, connectCowork, disconnectCowork,
     claudeSources, claudeFilter, setClaudeFilter, addClaudeFolder, removeClaudeProfile,
+    includeAutomations, setIncludeAutomations, automationCounts,
   } = useData()
   const items = NAV_ITEMS[agent]
 
@@ -206,6 +207,29 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             Add folder
+          </button>
+        </div>
+      )}
+
+      {/* Automations toggle — scheduled tasks and headless runs. Scopes every
+          page of both agents; only shown when there's something to toggle. */}
+      {state.handle && automationCounts[agent] > 0 && (
+        <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
+          <button
+            role="switch"
+            aria-checked={includeAutomations}
+            onClick={() => setIncludeAutomations(!includeAutomations)}
+            title="Include scheduled tasks and headless runs (claude -p, codex exec)"
+            className="w-full flex items-center justify-between gap-2 text-xs font-mono text-ink-dim hover:text-ink transition-colors"
+          >
+            <span className="truncate">
+              Automations<span className="text-ink-faint"> · {automationCounts[agent]}</span>
+            </span>
+            <span className={`flex-shrink-0 w-3 h-3 rounded-sm border flex items-center justify-center ${
+              includeAutomations ? (agent === 'claude' ? 'border-claude' : 'border-codex') : 'border-line-strong'
+            }`}>
+              {includeAutomations && <span className={`w-1.5 h-1.5 ${agent === 'claude' ? 'bg-claude' : 'bg-codex'}`} />}
+            </span>
           </button>
         </div>
       )}

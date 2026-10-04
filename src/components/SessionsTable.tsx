@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { OriginBadge } from './Automations'
 import { useRouter } from 'next/navigation'
 import type { SessionMeta } from '@/lib/types'
 import { formatNumber, formatRelativeTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
@@ -99,6 +100,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
                       Cowork
                     </span>
                   )}
+                  <OriginBadge origin={session.origin} />
                   <Link
                     href={`${basePath}/sessions/${session.id}`}
                     className="text-ink-dim hover:text-ink line-clamp-1 block group-hover:text-ink transition-colors"

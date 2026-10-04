@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
+import { OriginBadge } from '@/components/Automations'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatDateTime, formatDuration } from '@/lib/utils'
 import CodexConversationView from '@/components/CodexConversationView'
@@ -79,6 +80,7 @@ export default function CodexSessionDetailPage({ params }: Props) {
               {meta.title || <span className="text-ink-faint italic">Empty session</span>}
             </h1>
             <div className="flex items-center gap-3 mt-2 text-xs text-ink-faint flex-wrap">
+              <OriginBadge origin={meta.origin} />
               <span className="font-mono text-codex">{projectPath(meta.cwd)}</span>
               {meta.gitBranch && (
                 <span className="font-mono text-ink-faint">{meta.gitBranch}</span>

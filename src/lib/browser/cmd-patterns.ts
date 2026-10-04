@@ -1,6 +1,6 @@
 /**
  * Browser-compatible shell command normalization.
- * Identical logic to src/lib/cmd-patterns.ts but without Node's `path` module.
+ * Uses a local basename() instead of Node's `path` module.
  */
 
 function basename(p: string): string {

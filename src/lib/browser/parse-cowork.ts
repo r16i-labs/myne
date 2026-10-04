@@ -15,6 +15,7 @@
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
 import { getSubDir, listFiles, listDirs, readTextFile } from './fs-access'
+import { scheduledTaskName } from './parse-claude'
 import type { SessionMeta, SessionDetail, SessionEntry, ShellCommandsData, ShellCommandPattern, ShellCommandCategory } from '../types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,7 +128,8 @@ function buildCoworkSessionMeta(
   const folder = meta.userSelectedFolders?.[0] || meta.cwd || ''
   const spaceName = folder ? spaceMap.get(folder) : undefined
   const groupKey = spaceName || folder || 'Cowork'
-  const title = meta.title || meta.initialMessage || firstUserText || ''
+  const automationName = scheduledTaskName(firstUserText)
+  const title = meta.title || automationName || meta.initialMessage || firstUserText || ''
 
   return {
     id: convId,
@@ -155,6 +157,8 @@ function buildCoworkSessionMeta(
     entrypoint: 'cowork',
     gitBranch: '',
     isSubagent: false,
+    origin: automationName !== null ? 'scheduled' : 'interactive',
+    automationName: automationName ?? undefined,
     firstUserMessage: title,
     compactions: 0,
     compactionPreTokens: [],

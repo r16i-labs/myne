@@ -1,6 +1,6 @@
 /**
  * Browser-compatible Codex data parser.
- * Replaces src/lib/parse-codex.ts (node:sqlite/fs) with sql.js + File System Access API.
+ * Reads ~/.codex via sql.js (WASM SQLite) + the File System Access API.
  */
 
 import initSqlJs, { type Database } from 'sql.js'
@@ -8,6 +8,7 @@ import { normalizeCommand } from './cmd-patterns'
 import { readBinaryFile, readTextFile, getSubDir, absToRelSegments } from './fs-access'
 import type {
   CodexSession,
+  SessionOrigin,
   CodexOverviewData,
   CodexAnalyticsData,
   CodexProjectStats,
@@ -75,6 +76,8 @@ interface ThreadRow {
   git_origin_url: string | null
   approval_mode: string
   source: string | null
+  /** Newer DBs only: 'user' | 'subagent' | 'guardian_review' | … */
+  thread_source?: string | null
   cli_version: string | null
   archived: number
 }
@@ -89,7 +92,24 @@ function projectNameFromCwd(cwd: string): string {
   return cwd.split('/').at(-1) || cwd
 }
 
+type RichThread = ThreadRow & { _stats: RolloutStats; _rolloutRelPath: string[] | null }
+
 // ── Rollout JSONL parsing ──────────────────────────────────────────────────────
+
+// Typed prompts are user-role messages, but Codex injects context the same
+// way (AGENTS.md, environment, skills, app state). A message counts as a
+// prompt if any text block isn't injected context.
+const INJECTED_CONTEXT = /^\s*(<(environment_context|user_instructions|recommended_plugins|subagent_notification|skill|turn_aborted|in-app-browser-context|external_codex_apps_)|# AGENTS\.md instructions|# In app browser)/
+
+function isUserPrompt(p: Record<string, unknown>): boolean {
+  if (p.type !== 'message' || p.role !== 'user' || !Array.isArray(p.content)) return false
+  return p.content.some((c: { type?: string; text?: string }) =>
+    c?.type === 'input_text' && !!c.text?.trim() && !INJECTED_CONTEXT.test(c.text))
+}
+
+// Newer Codex logs most tools (exec, apply_patch) as custom_tool_call
+const TOOL_CALL_TYPES = new Set(['function_call', 'custom_tool_call'])
+const TOOL_OUTPUT_TYPES = new Set(['function_call_output', 'custom_tool_call_output'])
 
 function parseRolloutStats(raw: string): RolloutStats {
   let userTurns = 0
@@ -101,13 +121,23 @@ function parseRolloutStats(raw: string): RolloutStats {
     let e: { type: string; payload?: Record<string, unknown> }
     try { e = JSON.parse(line) } catch { continue }
     if (e.type === 'compacted') { compactions++; continue }
-    if (e.type === 'event_msg' && e.payload?.type === 'user_message') { userTurns++; continue }
-    if (e.type === 'response_item' && e.payload?.type === 'function_call') {
+    if (e.type !== 'response_item' || !e.payload) continue
+    if (isUserPrompt(e.payload)) userTurns++
+    else if (TOOL_CALL_TYPES.has(e.payload.type as string)) {
       const name = (e.payload.name as string) || 'unknown'
       toolCalls[name] = (toolCalls[name] ?? 0) + 1
     }
   }
   return { userTurns, compactions, toolCalls }
+}
+
+// Subagent threads (spawned workers, guardian approval reviews) store their
+// parent in a JSON `source`; `codex exec` runs are headless.
+function threadOrigin(row: ThreadRow): SessionOrigin {
+  if (row.source?.startsWith('{') || row.thread_source === 'subagent' || row.thread_source === 'guardian_review') {
+    return 'subagent'
+  }
+  return row.source === 'exec' ? 'headless' : 'interactive'
 }
 
 function rowToSession(row: ThreadRow, stats: RolloutStats): CodexSession {
@@ -127,7 +157,9 @@ function rowToSession(row: ThreadRow, stats: RolloutStats): CodexSession {
     archived: row.archived === 1,
     durationMs: (row.updated_at - row.created_at) * 1000,
     userTurns: stats.userTurns,
+    totalToolCalls: Object.values(stats.toolCalls).reduce((a, b) => a + b, 0),
     compactions: stats.compactions,
+    origin: threadOrigin(row),
   }
 }
 
@@ -140,7 +172,9 @@ export interface CodexLoadedData {
   tools: CodexToolsData
   commands: ShellCommandsData
   /** Internal: thread rows with rollout stats for detail page loading */
-  _threads: Array<ThreadRow & { _stats: RolloutStats; _rolloutRelPath: string[] | null }>
+  _threads: RichThread[]
+  /** Internal: MCP tool names, so views can be rebuilt from a thread subset */
+  _mcpNames: Set<string>
 }
 
 export async function loadAllCodexData(
@@ -149,61 +183,22 @@ export async function loadAllCodexData(
   const db = await openDb(codexHandle)
   if (!db) throw new Error('Could not open state_5.sqlite — make sure you selected your ~/.codex folder')
 
-  // Query all non-archived threads
+  // Non-archived top-level threads. Subagent threads belong to their parent
+  // session, matching how Claude subagent files are left out.
   const rows = queryAll<ThreadRow>(db, 'SELECT * FROM threads WHERE archived = 0 ORDER BY created_at DESC')
+    .filter(r => threadOrigin(r) !== 'subagent')
 
   // Collect MCP tool names from thread_dynamic_tools (if table exists)
-  const dynamicToolNames = new Set<string>()
+  const mcpNames = new Set<string>()
   try {
     const dtRows = queryAll<{ name: string }>(db, 'SELECT DISTINCT name FROM thread_dynamic_tools')
-    dtRows.forEach(r => dynamicToolNames.add(r.name))
+    dtRows.forEach(r => mcpNames.add(r.name))
   } catch { /* table may not exist */ }
-
-  // For daily/hourly stats we also need archived=0 data (already have it via rows)
-  const thirtyDaysAgo = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60
-  const sixtyDaysAgo = Math.floor(Date.now() / 1000) - 60 * 24 * 60 * 60
-
-  const dailyRows30 = queryAll<{ day: string; sessions: number; tokens: number }>(
-    db,
-    `SELECT date(created_at, 'unixepoch') as day, COUNT(*) as sessions, COALESCE(SUM(tokens_used),0) as tokens
-     FROM threads WHERE archived = 0 AND created_at >= ?
-     GROUP BY day ORDER BY day`,
-    [thirtyDaysAgo]
-  )
-
-  const dailyRows60 = queryAll<{ day: string; sessions: number; tokens: number }>(
-    db,
-    `SELECT date(created_at, 'unixepoch') as day, COUNT(*) as sessions, COALESCE(SUM(tokens_used),0) as tokens
-     FROM threads WHERE archived = 0 AND created_at >= ?
-     GROUP BY day ORDER BY day`,
-    [sixtyDaysAgo]
-  )
-
-  const modelRows = queryAll<{ model: string; cnt: number }>(
-    db,
-    `SELECT COALESCE(NULLIF(model,''),'gpt-4o') as model, COUNT(*) as cnt
-     FROM threads WHERE archived = 0 GROUP BY model ORDER BY cnt DESC`
-  )
-
-  const hourlyRows = queryAll<{ hour: number; cnt: number }>(
-    db,
-    `SELECT CAST(strftime('%H', created_at, 'unixepoch', 'localtime') AS INTEGER) as hour, COUNT(*) as cnt
-     FROM threads WHERE archived = 0 GROUP BY hour ORDER BY hour`
-  )
-
-  const projectRows = queryAll<{ cwd: string; sessions: number; total_tokens: number; last_active: number; models: string | null }>(
-    db,
-    `SELECT cwd, COUNT(*) as sessions, COALESCE(SUM(tokens_used),0) as total_tokens,
-            MAX(created_at) as last_active, GROUP_CONCAT(DISTINCT NULLIF(model,'')) as models
-     FROM threads WHERE archived = 0
-     GROUP BY cwd ORDER BY total_tokens DESC LIMIT 20`
-  )
 
   db.close()
 
   // Read rollout JSONLs in parallel (batched to avoid too many concurrent reads)
   const BATCH = 20
-  type RichThread = ThreadRow & { _stats: RolloutStats; _rolloutRelPath: string[] | null }
   const richThreads: RichThread[] = []
 
   for (let i = 0; i < rows.length; i += BATCH) {
@@ -226,12 +221,40 @@ export async function loadAllCodexData(
     richThreads.push(...results)
   }
 
-  // Build sessions list
-  const sessions = richThreads.map(t => rowToSession(t, t._stats))
+  return {
+    ...buildCodexData(richThreads, mcpNames),
+    commands: buildCodexCommandsData(richThreads),
+    _threads: richThreads,
+    _mcpNames: mcpNames,
+  }
+}
+
+const utcDay = (unixSec: number) => new Date(unixSec * 1000).toISOString().slice(0, 10)
+
+function buildCodexDailyStats(threads: RichThread[], days: number): CodexDayStats[] {
+  const since = Math.floor(Date.now() / 1000) - days * 24 * 60 * 60
+  const map = new Map<string, CodexDayStats>()
+  for (const t of threads) {
+    if (t.created_at < since) continue
+    const date = utcDay(t.created_at)
+    const ex = map.get(date) ?? { date, sessions: 0, tokens: 0 }
+    ex.sessions++
+    ex.tokens += t.tokens_used || 0
+    map.set(date, ex)
+  }
+  return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Sessions + aggregates for a set of threads. Pure, so views can re-run it on a subset. */
+export function buildCodexData(
+  threads: RichThread[],
+  mcpNames: Set<string>,
+): Pick<CodexLoadedData, 'sessions' | 'overview' | 'analytics' | 'tools'> {
+  const sessions = threads.map(t => rowToSession(t, t._stats))
 
   // Tool stats (aggregated from rollout scans)
   const toolMap = new Map<string, { total: number; sessions: Set<string> }>()
-  for (const t of richThreads) {
+  for (const t of threads) {
     for (const [name, count] of Object.entries(t._stats.toolCalls)) {
       if (!toolMap.has(name)) toolMap.set(name, { total: 0, sessions: new Set() })
       const tm = toolMap.get(name)!
@@ -240,7 +263,7 @@ export async function loadAllCodexData(
     }
   }
   const toolList: CodexToolStat[] = Array.from(toolMap.entries())
-    .map(([name, s]) => ({ name, totalCalls: s.total, sessionCount: s.sessions.size, isMcp: dynamicToolNames.has(name) }))
+    .map(([name, s]) => ({ name, totalCalls: s.total, sessionCount: s.sessions.size, isMcp: mcpNames.has(name) }))
     .sort((a, b) => b.totalCalls - a.totalCalls)
 
   const totalCalls = toolList.reduce((s, t) => s + t.totalCalls, 0)
@@ -255,40 +278,52 @@ export async function loadAllCodexData(
     topTool: toolList[0]?.name || '—',
   }
 
-  // Commands
-  const commands = buildCodexCommandsData(richThreads)
+  const modelCounts = new Map<string, number>()
+  const hourCounts = new Map<number, number>()
+  const projectMap = new Map<string, CodexProjectStats & { _models: Set<string> }>()
+  for (const t of threads) {
+    const model = t.model || 'gpt-4o'
+    modelCounts.set(model, (modelCounts.get(model) ?? 0) + 1)
+    const hour = new Date(t.created_at * 1000).getHours()
+    hourCounts.set(hour, (hourCounts.get(hour) ?? 0) + 1)
+    const p = projectMap.get(t.cwd) ?? {
+      cwd: t.cwd, projectName: projectNameFromCwd(t.cwd), sessions: 0, totalTokens: 0, lastActive: 0, models: [], _models: new Set<string>(),
+    }
+    p.sessions++
+    p.totalTokens += t.tokens_used || 0
+    p.lastActive = Math.max(p.lastActive, t.created_at)
+    if (t.model) p._models.add(t.model)
+    projectMap.set(t.cwd, p)
+  }
+  const modelBreakdown = Array.from(modelCounts.entries())
+    .map(([model, count]) => ({ model, count }))
+    .sort((a, b) => b.count - a.count)
+  const topProjects: CodexProjectStats[] = Array.from(projectMap.values())
+    .sort((a, b) => b.totalTokens - a.totalTokens)
+    .slice(0, 20)
+    .map(({ _models, ...p }) => ({ ...p, models: Array.from(_models) }))
 
-  // Overview
   const totalTokens = sessions.reduce((s, x) => s + x.tokensUsed, 0)
-  const topProjects: CodexProjectStats[] = projectRows.map(r => ({
-    cwd: r.cwd,
-    projectName: projectNameFromCwd(r.cwd),
-    sessions: r.sessions,
-    totalTokens: r.total_tokens,
-    lastActive: r.last_active,
-    models: r.models ? r.models.split(',').filter(Boolean) : [],
-  }))
-
   const overview: CodexOverviewData = {
     totalSessions: sessions.length,
     totalTokens,
-    totalProjects: new Set(sessions.map(s => s.cwd)).size,
+    totalProjects: projectMap.size,
     avgTokensPerSession: sessions.length > 0 ? Math.round(totalTokens / sessions.length) : 0,
     recentSessions: sessions.slice(0, 10),
     topProjects: topProjects.slice(0, 10),
-    dailyStats: dailyRows30.map(r => ({ date: r.day, sessions: r.sessions, tokens: r.tokens })),
-    modelBreakdown: modelRows.map(r => ({ model: r.model, count: r.cnt })),
+    dailyStats: buildCodexDailyStats(threads, 30),
+    modelBreakdown,
   }
 
   const analytics: CodexAnalyticsData = {
-    dailyStats: dailyRows60.map(r => ({ date: r.day, sessions: r.sessions, tokens: r.tokens })),
-    modelBreakdown: modelRows.map(r => ({ model: r.model, count: r.cnt })),
+    dailyStats: buildCodexDailyStats(threads, 60),
+    modelBreakdown,
     topProjects,
-    hourlyActivity: hourlyRows.map(r => ({ hour: r.hour, count: r.cnt })),
+    hourlyActivity: Array.from(hourCounts.entries()).map(([hour, count]) => ({ hour, count })).sort((a, b) => a.hour - b.hour),
     toolStats: toolList,
   }
 
-  return { sessions, overview, analytics, tools, commands, _threads: richThreads }
+  return { sessions, overview, analytics, tools }
 }
 
 // ── Commands builder ───────────────────────────────────────────────────────────
@@ -307,8 +342,6 @@ function extractCmdString(toolName: string, args: Record<string, unknown>): stri
   }
   return null
 }
-
-type RichThread = ThreadRow & { _stats: RolloutStats; _rolloutRelPath: string[] | null }
 
 function buildCodexCommandsData(threads: RichThread[]): ShellCommandsData {
   // We already have toolCalls counts but not the actual command strings.
@@ -408,6 +441,8 @@ export async function buildCodexCommandsFull(
 function coerceToolOutput(raw: unknown): string {
   if (raw == null) return ''
   if (typeof raw === 'string') return raw
+  // custom_tool_call_output: an array of { type: 'input_text', text } blocks
+  if (Array.isArray(raw)) return raw.map(b => typeof b?.text === 'string' ? b.text : JSON.stringify(b)).join('\n')
   if (typeof raw === 'object') {
     const o = raw as Record<string, unknown>
     if (typeof o.output === 'string') return o.output
@@ -474,7 +509,6 @@ export async function loadCodexSessionDetail(
     try { event = JSON.parse(line) } catch { continue }
 
     if (event.type === 'compacted') { compactions++; continue }
-    if (event.type === 'event_msg' && event.payload?.type === 'user_message') { userTurns++; continue }
     if (event.type === 'event_msg' && event.payload?.type === 'token_count') {
       const last = (event.payload.info as Record<string, unknown>)?.last_token_usage as Record<string, number> | undefined
       if (last && entries.length > 0) {
@@ -488,6 +522,7 @@ export async function loadCodexSessionDetail(
 
     const p = event.payload
     const ts = event.timestamp
+    if (isUserPrompt(p)) userTurns++
 
     if (p.role === 'user') {
       const content = (p.content as Array<Record<string, string>>) || []
@@ -506,16 +541,18 @@ export async function loadCodexSessionDetail(
           messageCount++; break
         }
       }
-    } else if (p.type === 'function_call') {
+    } else if (TOOL_CALL_TYPES.has(p.type as string)) {
       const name = (p.name as string) || 'unknown'
       const callId = (p.call_id as string) || ''
+      // function_call carries JSON `arguments`; custom_tool_call a raw `input` string
       let args: Record<string, unknown> = {}
-      try { args = JSON.parse((p.arguments as string) || '{}') } catch { /* ignore */ }
+      if (p.type === 'custom_tool_call') args = { input: p.input }
+      else try { args = JSON.parse((p.arguments as string) || '{}') } catch { /* ignore */ }
       callIdToName[callId] = name
       toolCallCounts[name] = (toolCallCounts[name] ?? 0) + 1
       totalToolCalls++
       entries.push({ type: 'tool_call', toolName: name, toolArgs: args, callId, timestamp: ts })
-    } else if (p.type === 'function_call_output') {
+    } else if (TOOL_OUTPUT_TYPES.has(p.type as string)) {
       const callId = (p.call_id as string) || ''
       entries.push({ type: 'tool_result', toolName: callIdToName[callId] || 'unknown', toolOutput: coerceToolOutput(p.output), callId, timestamp: ts })
     }
@@ -534,6 +571,7 @@ export async function loadCodexSessionDetail(
       updatedAt: thread.updated_at,
       durationMs: (thread.updated_at - thread.created_at) * 1000,
       source: thread.source || 'vscode',
+      origin: threadOrigin(thread),
       approvalMode: thread.approval_mode,
       cliVersion: thread.cli_version || '',
       gitBranch: thread.git_branch,

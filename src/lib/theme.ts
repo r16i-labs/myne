@@ -6,6 +6,7 @@ export const chart = {
   /** Per-agent accent, matches --claude / --codex tokens */
   claude: '#e7b85b',
   codex: '#6aa7ff',
+  cowork: '#a78bfa',
 
   /** Categorical series order for multi-series charts.
    *  Ordered for max hue separation in the first slots — warm/cool/green/purple —

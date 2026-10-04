@@ -1,6 +1,6 @@
 /**
  * Browser-compatible Claude data parser.
- * Replaces src/lib/parse-claude.ts (Node.js/fs) with File System Access API.
+ * Reads ~/.claude via the File System Access API.
  */
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
@@ -41,10 +41,27 @@ const HARNESS_NOISE = [
   /^\s*<bash-(input|stdout|stderr)>/,
   /^\s*<user-prompt-submit-hook>/,
   /^\s*Base directory for this skill:/,
+  /^\s*\[Request interrupted by user/,
+  /^\s*<scheduled-task /,
 ]
 
 function isHarnessNoise(text: string): boolean {
   return HARNESS_NOISE.some(re => re.test(text))
+}
+
+// Scheduled-task runs open with <scheduled-task name="…" file="…">.
+const SCHEDULED_TASK = /^\s*<scheduled-task name="([^"]*)"/
+
+/** The scheduled task's name if this text opens a scheduled run, else null. */
+export function scheduledTaskName(text: string): string | null {
+  return text.match(SCHEDULED_TASK)?.[1] ?? null
+}
+
+// A user turn is something the user actually typed: a prompt or a slash
+// command. Slash commands wrap themselves in <command-*> tags, so they count
+// even though they're noise for title purposes.
+function isUserPrompt(text: string): boolean {
+  return !isHarnessNoise(text) || /^\s*<command-(name|message)>/.test(text)
 }
 
 function parseSessionText(raw: string, virtualPath: string): SessionMeta | null {
@@ -71,6 +88,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   let sessionId = ''
   let compactions = 0
   const compactionPreTokens: number[] = []
+  let subagentToolCalls = 0
+  let automationName: string | null = null
 
   for (const line of lines) {
     let entry: SessionEntry
@@ -89,26 +108,23 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     if (entry.type === 'user' && !entry.isCompactSummary) {
       userMessages++
       const content = entry.message?.content
-      const hasText =
-        typeof content === 'string' ||
-        (Array.isArray(content) && content.some(b => b.type === 'text'))
-      if (hasText) {
-        userTurns++
-        if (!firstUserMessage) {
-          let text = ''
-          if (typeof content === 'string') {
-            text = content
-          } else if (Array.isArray(content)) {
-            text = content.find(b => b.type === 'text')?.text ?? ''
-          }
-          if (text && !isHarnessNoise(text)) {
-            firstUserMessage = text.slice(0, 150)
-          } else if (text && !commandTitleFallback) {
-            // Session opened with a slash command — remember it as a fallback
-            // title in case no real user prompt ever follows.
-            const m = text.match(/<command-name>([\s\S]*?)<\/command-name>/)
-            if (m) commandTitleFallback = m[1].trim().replace(/^\/*/, '/')
-          }
+      const texts =
+        typeof content === 'string' ? [content]
+        : Array.isArray(content) ? content.filter(b => b.type === 'text').map(b => b.text ?? '')
+        : []
+      if (texts.some(isUserPrompt)) userTurns++
+      // Task/Agent results carry the subagent's own tool-call count.
+      subagentToolCalls += entry.toolUseResult?.totalToolUseCount ?? 0
+      const text = texts[0]
+      if (text && userMessages === 1) automationName = scheduledTaskName(text)
+      if (text && !firstUserMessage) {
+        if (!isHarnessNoise(text)) {
+          firstUserMessage = text.slice(0, 150)
+        } else if (!commandTitleFallback) {
+          // Session opened with a slash command — remember it as a fallback
+          // title in case no real user prompt ever follows.
+          const m = text.match(/<command-name>([\s\S]*?)<\/command-name>/)
+          if (m) commandTitleFallback = m[1].trim().replace(/^\/*/, '/')
         }
       }
     }
@@ -145,6 +161,13 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
       ? new Date(endTime).getTime() - new Date(startTime).getTime()
       : 0
 
+  const isSubagent = virtualPath.includes('/subagents/')
+  const origin: SessionMeta['origin'] =
+    isSubagent ? 'subagent'
+    : automationName !== null ? 'scheduled'
+    : entrypoint === 'sdk-cli' ? 'headless'
+    : 'interactive'
+
   const modelArr = Array.from(models)
   const totalToolCalls = Object.values(toolCalls).reduce((a, b) => a + b, 0)
   const primaryModel = modelArr.find(m => m.includes('opus')) || modelArr[0] || 'unknown'
@@ -176,10 +199,13 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     primaryModel,
     toolCalls,
     totalToolCalls,
+    subagentToolCalls,
     entrypoint,
     gitBranch,
-    isSubagent: virtualPath.includes('/subagents/'),
-    firstUserMessage: firstUserMessage || commandTitleFallback,
+    isSubagent,
+    origin,
+    automationName: automationName ?? undefined,
+    firstUserMessage: firstUserMessage || automationName || commandTitleFallback,
     compactions,
     compactionPreTokens,
   }

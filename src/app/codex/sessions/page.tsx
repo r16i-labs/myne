@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { OriginBadge } from '@/components/Automations'
 import { useRouter } from 'next/navigation'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber } from '@/lib/utils'
@@ -119,7 +120,8 @@ export default function CodexSessionsPage() {
                       </Link>
                     </td>
                     <td className="py-3 px-4 max-w-xs">
-                      <Link href={`/codex/sessions/${session.id}`} className="block">
+                      <Link href={`/codex/sessions/${session.id}`} className="flex items-center gap-2">
+                        <OriginBadge origin={session.origin} />
                         <p className="text-ink-dim line-clamp-1">
                           {session.firstUserMessage || (
                             <span className="text-ink-faint italic">empty session</span>

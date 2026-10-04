@@ -1,10 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass, formatDuration } from '@/lib/utils'
 import StatCard from '@/components/StatCard'
+import { OriginBadge, HiddenAutomationsNote } from '@/components/Automations'
 import ActivityChart from '@/components/charts/ActivityChart'
+import LeashMap, { type LeashPoint } from '@/components/charts/LeashMap'
+import { chart } from '@/lib/theme'
 import Link from 'next/link'
 import type { SessionMeta } from '@/lib/types'
 
@@ -31,6 +34,19 @@ export default function ClaudeDashboardPage() {
   const data = claudeView?.overview
   const [tab, setTab] = useState<'recent' | 'active'>('recent')
 
+  const leashPoints = useMemo<LeashPoint[]>(() =>
+    // Leash = calls per prompt you typed, so automations never belong here
+    (claudeView?.sessions ?? []).filter(s => s.origin === 'interactive').map(s => ({
+      id: s.filePath,
+      href: `/claude/sessions/${s.id}`,
+      title: s.title || s.firstUserMessage,
+      prompts: s.userTurns,
+      calls: s.totalToolCalls + (s.subagentToolCalls ?? 0),
+      durationMs: s.durationMs,
+      startMs: new Date(s.startTime).getTime(),
+      color: s.source === 'cowork' ? chart.cowork : chart.claude,
+    })), [claudeView?.sessions])
+
   if (!data) return null
 
   const totalTokens =
@@ -53,6 +69,7 @@ export default function ClaudeDashboardPage() {
         <p className="microlabel mb-2">Claude Code / Overview</p>
         <h1 className="font-display text-3xl font-semibold tracking-[-0.04em] text-ink">Dashboard</h1>
         <p className="text-sm text-ink-dim mt-1">Lifetime usage across all Claude Code sessions</p>
+        <HiddenAutomationsNote hidden={claudeView?.hiddenAutomations} />
         </div>
         <p className="system-state hidden sm:inline-flex">Local index · Read only</p>
       </div>
@@ -74,6 +91,14 @@ export default function ClaudeDashboardPage() {
         <div className="chart-stage p-5">
           <ActivityChart data={data.dailyStats} />
         </div>
+      </div>
+
+      <div className="card mb-6">
+        <div className="px-5 py-3.5 border-b border-line">
+          <h2 className="microlabel">Leash map — last 8 weeks</h2>
+          <p className="text-xs text-ink-faint mt-1">How far the agent runs on its own each time you prompt it</p>
+        </div>
+        <LeashMap points={leashPoints} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -126,6 +151,7 @@ export default function ClaudeDashboardPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
+                    <OriginBadge origin={session.origin} />
                     <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(session.primaryModel)}`}>
                       {shortModelName(session.primaryModel)}
                     </span>

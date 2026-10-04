@@ -5,6 +5,7 @@ import { useData } from '@/contexts/DataContext'
 import { formatNumber, formatDateTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
 import ConversationView from '@/components/ConversationView'
 import Link from 'next/link'
+import { OriginBadge } from '@/components/Automations'
 import type { SessionDetail } from '@/lib/types'
 
 interface Props {
@@ -89,6 +90,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
               {meta.firstUserMessage || <span className="text-ink-faint italic">Empty session</span>}
             </h1>
             <div className="flex items-center gap-3 mt-2 text-xs text-ink-faint font-mono flex-wrap">
+              <OriginBadge origin={meta.origin} />
               <span className="text-claude">{projectDisplayName(meta.projectPath)}</span>
               {meta.gitBranch && <span>{meta.gitBranch}</span>}
               <span className="tabular-nums">{formatDateTime(meta.startTime)}</span>
