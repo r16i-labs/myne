@@ -42,8 +42,9 @@ export default function ClaudeDashboardPage() {
       title: s.title || s.firstUserMessage,
       prompts: s.userTurns,
       calls: s.totalToolCalls + (s.subagentToolCalls ?? 0),
-      durationMs: s.durationMs,
+      activeMs: s.activeMs,
       startMs: new Date(s.startTime).getTime(),
+      project: projectDisplayName(s.projectPath),
       color: s.source === 'cowork' ? chart.cowork : chart.claude,
     })), [claudeView?.sessions])
 
@@ -155,7 +156,7 @@ export default function ClaudeDashboardPage() {
                     <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(session.primaryModel)}`}>
                       {shortModelName(session.primaryModel)}
                     </span>
-                    <span className="text-xs text-ink-faint font-mono tabular-nums w-16 text-right">{formatDuration(session.durationMs)}</span>
+                    <span className="text-xs text-ink-faint font-mono tabular-nums w-16 text-right">{formatDuration(session.activeMs)}</span>
                   </div>
                 </Link>
               ))}

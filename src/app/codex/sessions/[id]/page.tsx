@@ -118,11 +118,12 @@ export default function CodexSessionDetailPage({ params }: Props) {
           { label: 'Tokens', value: formatNumber(meta.tokensUsed) },
           { label: 'Tool calls', value: totalToolCalls },
           { label: 'Compactions', value: compactions },
-          { label: 'Duration', value: formatDuration(meta.durationMs) },
-        ].map(stat => (
+          { label: 'Agent time', value: formatDuration(meta.activeMs), sub: `open ${formatDuration(meta.durationMs)}` },
+        ].map((stat: { label: string; value: string | number; sub?: string }) => (
           <div key={stat.label} className="card px-4 py-3">
             <p className="microlabel">{stat.label}</p>
             <p className="mt-2 font-mono text-lg text-ink tabular-nums leading-none">{stat.value}</p>
+            {stat.sub && <p className="mt-1 text-[11px] text-ink-faint font-mono tabular-nums">{stat.sub}</p>}
           </div>
         ))}
       </div>

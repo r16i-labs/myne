@@ -93,8 +93,8 @@ export default function CodexSessionsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-raised">
-                  {['Project', 'First message', 'When', 'Model', 'Turns', 'Compactions', 'Tokens', 'Duration'].map(h => (
-                    <th key={h} className={`py-3 px-4 microlabel font-normal ${['Turns', 'Compactions', 'Tokens', 'Duration'].includes(h) ? 'text-right' : 'text-left'}`}>
+                  {['Project', 'First message', 'When', 'Model', 'Turns', 'Compactions', 'Tokens', 'Agent time'].map(h => (
+                    <th key={h} className={`py-3 px-4 microlabel font-normal ${['Turns', 'Compactions', 'Tokens', 'Agent time'].includes(h) ? 'text-right' : 'text-left'}`}>
                       {h}
                     </th>
                   ))}
@@ -149,7 +149,7 @@ export default function CodexSessionsPage() {
                       {formatNumber(session.tokensUsed)}
                     </td>
                     <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">
-                      {formatDurationMs(session.durationMs)}
+                      {formatDurationMs(session.activeMs)}
                     </td>
                   </tr>
                 ))}

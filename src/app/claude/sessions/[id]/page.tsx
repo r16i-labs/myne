@@ -136,7 +136,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
             </span>
           ))}
           <span className="inline-flex items-center text-xs text-ink-faint font-mono tabular-nums">
-            Duration: {formatDuration(meta.durationMs)} · {formatNumber(totalTokens)} total tokens
+            Agent time: {formatDuration(meta.activeMs)} · open {formatDuration(meta.durationMs)} · {formatNumber(totalTokens)} total tokens
           </span>
         </div>
       )}

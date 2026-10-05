@@ -15,7 +15,7 @@
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
 import { getSubDir, listFiles, listDirs, readTextFile } from './fs-access'
-import { scheduledTaskName } from './parse-claude'
+import { scheduledTaskName, activeTimer } from './parse-claude'
 import type { SessionMeta, SessionDetail, SessionEntry, ShellCommandsData, ShellCommandPattern, ShellCommandCategory } from '../types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,11 +62,13 @@ function buildCoworkSessionMeta(
   const models = new Set<string>()
   const toolCalls: Record<string, number> = {}
   let firstUserText = ''
+  const active = activeTimer()
 
   for (const line of auditRaw.split('\n')) {
     if (!line.trim()) continue
     let entry: AuditLine
     try { entry = JSON.parse(line) } catch { continue }
+    let isPrompt = false
 
     const ts: string | undefined = entry._audit_timestamp || entry.timestamp
     if (ts) {
@@ -81,6 +83,7 @@ function buildCoworkSessionMeta(
         typeof content === 'string' ||
         (Array.isArray(content) && content.some((b: AuditLine) => b.type === 'text'))
       if (hasText) {
+        isPrompt = true
         userTurns++
         if (!firstUserText) {
           if (typeof content === 'string') firstUserText = content.slice(0, 150)
@@ -110,6 +113,8 @@ function buildCoworkSessionMeta(
         }
       }
     }
+
+    if (ts && entry.message?.model !== '<synthetic>') active.tick(Date.parse(ts), isPrompt)
   }
 
   // Fall back to sidecar timestamps when the JSONL has none.
@@ -141,6 +146,7 @@ function buildCoworkSessionMeta(
     startTime: startTime || new Date(0).toISOString(),
     endTime: endTime || new Date(0).toISOString(),
     durationMs: durationMs > 0 ? durationMs : 0,
+    activeMs: active.ms,
     messageCount: userMessages + assistantMessages,
     userMessages,
     assistantMessages,

@@ -74,8 +74,8 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
             <th className="text-left py-3 px-4 microlabel font-normal">
               Models
             </th>
-            <th className="text-right py-3 px-4 microlabel font-normal">
-              Duration
+            <th className="text-right py-3 px-4 microlabel font-normal" title="Time the agent spent working, not how long the session was open">
+              Agent time
             </th>
           </tr>
         </thead>
@@ -150,7 +150,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
                     {ENTRYPOINT_LABELS[session.entrypoint] || session.entrypoint}
                   </span>
                 )}
-                {formatDuration(session.durationMs)}
+                {formatDuration(session.activeMs)}
               </td>
             </tr>
           ))}

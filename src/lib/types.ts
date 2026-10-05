@@ -73,6 +73,8 @@ export interface SessionMeta {
   startTime: string
   endTime: string
   durationMs: number
+  /** Agent working time: capped gaps between events, excluding the wait before each prompt */
+  activeMs: number
   messageCount: number
   userMessages: number
   assistantMessages: number
@@ -229,6 +231,8 @@ export interface CodexSession {
   totalToolCalls: number
   compactions: number
   origin: SessionOrigin
+  /** Agent working time: capped gaps between events, excluding the wait before each prompt */
+  activeMs: number
 }
 
 export interface CodexDayStats {
@@ -336,6 +340,7 @@ export interface CodexSessionDetail {
     createdAt: number
     updatedAt: number
     durationMs: number
+    activeMs: number
     source: string
     origin: SessionOrigin
     approvalMode: string

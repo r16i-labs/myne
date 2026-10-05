@@ -115,7 +115,7 @@ export default function CodexProjectDetailPage({ params }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line bg-raised">
-                {['First message', 'When', 'Model', 'Tokens', 'Duration'].map(h => (
+                {['First message', 'When', 'Model', 'Tokens', 'Agent time'].map(h => (
                   <th key={h} className="text-left py-3 px-4 microlabel font-normal">{h}</th>
                 ))}
               </tr>
@@ -135,7 +135,7 @@ export default function CodexProjectDetailPage({ params }: Props) {
                     <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">{session.model}</span>
                   </td>
                   <td className="py-3 px-4 text-ink-dim font-mono tabular-nums text-right">{formatNumber(session.tokensUsed)}</td>
-                  <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">{formatDurationMs(session.durationMs)}</td>
+                  <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">{formatDurationMs(session.activeMs)}</td>
                 </tr>
               ))}
             </tbody>

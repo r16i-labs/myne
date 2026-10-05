@@ -23,6 +23,7 @@ import type {
   SessionSearchResult,
 } from '../types'
 import { makeSnippet, buildQueryRegex } from './search'
+import { activeTimer } from './parse-claude'
 
 // ── sql.js initialisation ──────────────────────────────────────────────────────
 
@@ -83,6 +84,7 @@ interface ThreadRow {
 }
 
 interface RolloutStats {
+  activeMs: number
   userTurns: number
   compactions: number
   toolCalls: Record<string, number>
@@ -115,20 +117,23 @@ function parseRolloutStats(raw: string): RolloutStats {
   let userTurns = 0
   let compactions = 0
   const toolCalls: Record<string, number> = {}
+  const active = activeTimer()
 
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue
-    let e: { type: string; payload?: Record<string, unknown> }
+    let e: { type: string; timestamp?: string; payload?: Record<string, unknown> }
     try { e = JSON.parse(line) } catch { continue }
+    const isPrompt = e.type === 'response_item' && !!e.payload && isUserPrompt(e.payload)
+    if (e.timestamp) active.tick(Date.parse(e.timestamp), isPrompt)
     if (e.type === 'compacted') { compactions++; continue }
     if (e.type !== 'response_item' || !e.payload) continue
-    if (isUserPrompt(e.payload)) userTurns++
+    if (isPrompt) userTurns++
     else if (TOOL_CALL_TYPES.has(e.payload.type as string)) {
       const name = (e.payload.name as string) || 'unknown'
       toolCalls[name] = (toolCalls[name] ?? 0) + 1
     }
   }
-  return { userTurns, compactions, toolCalls }
+  return { activeMs: active.ms, userTurns, compactions, toolCalls }
 }
 
 // Subagent threads (spawned workers, guardian approval reviews) store their
@@ -156,6 +161,7 @@ function rowToSession(row: ThreadRow, stats: RolloutStats): CodexSession {
     approvalMode: row.approval_mode,
     archived: row.archived === 1,
     durationMs: (row.updated_at - row.created_at) * 1000,
+    activeMs: stats.activeMs,
     userTurns: stats.userTurns,
     totalToolCalls: Object.values(stats.toolCalls).reduce((a, b) => a + b, 0),
     compactions: stats.compactions,
@@ -205,7 +211,7 @@ export async function loadAllCodexData(
     const batch = rows.slice(i, i + BATCH)
     const results = await Promise.all(
       batch.map(async (row) => {
-        let stats: RolloutStats = { userTurns: 0, compactions: 0, toolCalls: {} }
+        let stats: RolloutStats = { activeMs: 0, userTurns: 0, compactions: 0, toolCalls: {} }
         let relPath: string[] | null = null
 
         if (row.rollout_path) {
@@ -570,6 +576,7 @@ export async function loadCodexSessionDetail(
       createdAt: thread.created_at,
       updatedAt: thread.updated_at,
       durationMs: (thread.updated_at - thread.created_at) * 1000,
+      activeMs: thread._stats.activeMs,
       source: thread.source || 'vscode',
       origin: threadOrigin(thread),
       approvalMode: thread.approval_mode,

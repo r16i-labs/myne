@@ -49,8 +49,9 @@ export default function CodexDashboardPage() {
       title: s.title || s.firstUserMessage,
       prompts: s.userTurns,
       calls: s.totalToolCalls,
-      durationMs: s.durationMs,
+      activeMs: s.activeMs,
       startMs: s.createdAt * 1000,
+      project: projectShortName(s.cwd),
       color: chart.codex,
     })), [codex.data?.sessions])
 

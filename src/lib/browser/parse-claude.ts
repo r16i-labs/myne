@@ -57,6 +57,24 @@ export function scheduledTaskName(text: string): string | null {
   return text.match(SCHEDULED_TASK)?.[1] ?? null
 }
 
+// Agent active time: gaps between log events, each capped, not counting the
+// wait before each prompt (that's the human). Wall clock mostly measures
+// sessions left open — a median 75% of it is idle.
+const ACTIVE_GAP_CAP_MS = 15 * 60 * 1000
+
+export function activeTimer() {
+  let last = 0
+  let ms = 0
+  return {
+    tick(ts: number, isPrompt: boolean) {
+      if (!Number.isFinite(ts)) return
+      if (last && !isPrompt) ms += Math.min(Math.max(0, ts - last), ACTIVE_GAP_CAP_MS)
+      last = ts
+    },
+    get ms() { return ms },
+  }
+}
+
 // A user turn is something the user actually typed: a prompt or a slash
 // command. Slash commands wrap themselves in <command-*> tags, so they count
 // even though they're noise for title purposes.
@@ -90,10 +108,12 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   const compactionPreTokens: number[] = []
   let subagentToolCalls = 0
   let automationName: string | null = null
+  const active = activeTimer()
 
   for (const line of lines) {
     let entry: SessionEntry
     try { entry = JSON.parse(line) } catch { continue }
+    let isPrompt = false
 
     if (!sessionId && entry.sessionId) sessionId = entry.sessionId
     if (!cwd && entry.cwd) cwd = entry.cwd
@@ -112,7 +132,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
         typeof content === 'string' ? [content]
         : Array.isArray(content) ? content.filter(b => b.type === 'text').map(b => b.text ?? '')
         : []
-      if (texts.some(isUserPrompt)) userTurns++
+      isPrompt = texts.some(isUserPrompt)
+      if (isPrompt) userTurns++
       // Task/Agent results carry the subagent's own tool-call count.
       subagentToolCalls += entry.toolUseResult?.totalToolUseCount ?? 0
       const text = texts[0]
@@ -154,6 +175,9 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
         }
       }
     }
+
+    // Synthetic stubs appear on resume and would bridge days of idle time
+    if (entry.timestamp && entry.message?.model !== '<synthetic>') active.tick(Date.parse(entry.timestamp), isPrompt)
   }
 
   const durationMs =
@@ -186,6 +210,7 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     startTime: startTime || new Date(0).toISOString(),
     endTime: endTime || new Date(0).toISOString(),
     durationMs,
+    activeMs: active.ms,
     messageCount: userMessages + assistantMessages,
     userMessages,
     assistantMessages,
