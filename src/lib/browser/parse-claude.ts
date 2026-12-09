@@ -116,6 +116,7 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   const compactionPreTokens: number[] = []
   let automationName: string | null = null
   const active = activeTimer()
+  const clipTitle = (t: string) => t.length > 150 ? `${t.slice(0, 150).trimEnd()}…` : t
 
   for (const line of lines) {
     let entry: SessionEntry
@@ -145,12 +146,17 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
       if (text && userMessages === 1) automationName = scheduledTaskName(text)
       if (text && !injected && !firstUserMessage) {
         if (!isHarnessNoise(text)) {
-          firstUserMessage = text.length > 150 ? `${text.slice(0, 150).trimEnd()}…` : text
-        } else if (!commandTitleFallback) {
+          firstUserMessage = clipTitle(text)
+        } else if (!commandTitleFallback || commandTitleFallback === '/clear') {
           // Session opened with a slash command — remember it as a fallback
-          // title in case no real user prompt ever follows.
+          // title in case no real user prompt ever follows. "/clear" says
+          // nothing about the session, so the next command replaces it.
           const m = text.match(/<command-name>([\s\S]*?)<\/command-name>/)
-          if (m) commandTitleFallback = m[1].trim().replace(/^\/*/, '/')
+          const name = m?.[1].trim().replace(/^\/*/, '/')
+          if (name && name !== commandTitleFallback) {
+            const args = commandTitleFallback && text.match(/<command-args>([\s\S]*?)<\/command-args>/)?.[1].trim()
+            commandTitleFallback = args ? clipTitle(`${name} ${args}`) : name
+          }
         }
       }
     }
