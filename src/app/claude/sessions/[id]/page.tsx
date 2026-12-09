@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from 'react'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatDateTime, formatDuration, shortModelName, modelBadgeClass, projectDisplayName } from '@/lib/utils'
+import { formatNumber, formatDateTime, formatDuration, shortModelName, modelBadgeClass, appBadgeClass, projectDisplayName } from '@/lib/utils'
 import ConversationView from '@/components/ConversationView'
 import Link from 'next/link'
 import { OriginBadge } from '@/components/Automations'
@@ -14,19 +14,21 @@ interface Props {
 
 export default function ClaudeSessionDetailPage({ params }: Props) {
   const { id } = use(params)
-  const { loadClaudeSessionDetail } = useData()
+  const { loadClaudeSessionDetail, claudeExtra, cowork } = useData()
+  // The layout waits for the primary folder only; this session may be in another
+  const sourcesLoading = cowork.loading || claudeExtra.some(p => p.loading)
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
   const [printing, setPrinting] = useState(false)
 
   useEffect(() => {
     setLoading(true)
     loadClaudeSessionDetail(id).then(d => {
-      if (!d) setNotFound(true)
-      else setDetail(d)
-    }).finally(() => setLoading(false))
-  }, [id, loadClaudeSessionDetail])
+      if (!d && sourcesLoading) return // keep the spinner; this re-runs once they load
+      setDetail(d)
+      setLoading(false)
+    }).catch(() => setLoading(false))
+  }, [id, loadClaudeSessionDetail, sourcesLoading])
 
   // Expand everything, let the DOM paint, then open the print dialog.
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
     )
   }
 
-  if (notFound || !detail) {
+  if (!detail) {
     return (
       <div className="p-8">
         <Link href="/claude/sessions" className="inline-flex items-center gap-1.5 text-sm text-ink-dim hover:text-ink mb-6 transition-colors">
@@ -90,7 +92,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
               {meta.firstUserMessage || <span className="text-ink-faint italic">Empty session</span>}
             </h1>
             <div className="flex items-center gap-3 mt-2 text-xs text-ink-faint font-mono flex-wrap">
-              <OriginBadge origin={meta.origin} />
+              <OriginBadge origin={meta.isSubagent ? 'subagent' : meta.origin} />
               <span className="text-claude">{projectDisplayName(meta.projectPath)}</span>
               {meta.gitBranch && <span>{meta.gitBranch}</span>}
               <span className="tabular-nums">{formatDateTime(meta.startTime)}</span>
@@ -99,7 +101,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
           </div>
           <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
             {meta.entrypoint && (
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line">
+              <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${appBadgeClass(meta.entrypoint)}`}>
                 {meta.entrypoint === 'claude-desktop' ? 'Desktop' : meta.entrypoint}
               </span>
             )}
@@ -137,6 +139,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
           ))}
           <span className="inline-flex items-center text-xs text-ink-faint font-mono tabular-nums">
             Agent time: {formatDuration(meta.activeMs)} · open {formatDuration(meta.durationMs)} · {formatNumber(totalTokens)} total tokens
+            {meta.subagents && ` · includes ${meta.subagents.length} subagent${meta.subagents.length !== 1 ? 's' : ''}`}
           </span>
         </div>
       )}

@@ -67,7 +67,16 @@ export function modelBadgeClass(model: string): string {
   if (model.includes('opus')) return 'bg-cowork/10 text-cowork border-cowork/25'
   if (model.includes('sonnet')) return 'bg-info/10 text-info border-info/25'
   if (model.includes('fable')) return 'bg-warn/10 text-warn border-warn/25'
-  return 'bg-overlay text-ink-faint border-line'
+  if (model.includes('haiku')) return 'bg-ok/10 text-ok border-ok/25'
+  return 'bg-overlay text-ink-dim border-line-strong'
+}
+
+/** Tailwind classes for a badge naming the app a session ran in. */
+export function appBadgeClass(entrypoint: string): string {
+  if (entrypoint === 'cli') return 'bg-codex/10 text-codex border-codex/25'
+  if (entrypoint === 'claude-desktop') return 'bg-claude/10 text-claude border-claude/25'
+  if (entrypoint === 'cowork') return 'bg-cowork/10 text-cowork border-cowork/25'
+  return 'bg-overlay text-ink-dim border-line-strong'
 }
 
 export function projectDisplayName(projectPath: string): string {

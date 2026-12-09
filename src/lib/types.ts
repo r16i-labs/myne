@@ -38,6 +38,10 @@ export interface SessionEntry {
   sessionId?: string
   parentUuid?: string
   isSidechain?: boolean
+  /** Injected by Claude Code rather than typed (skill text, subagent reports, …) */
+  isMeta?: boolean
+  /** Who sent a user message: 'human', 'peer' (another agent), 'task-notification', … */
+  origin?: { kind?: string }
   message?: MessageData
   requestId?: string
   entrypoint?: string
@@ -52,14 +56,13 @@ export interface SessionEntry {
   subtype?: string
   isCompactSummary?: boolean
   compactMetadata?: { trigger: string; preTokens: number }
-  // Task/Agent tool results: the subagent's run summary
-  toolUseResult?: { totalToolUseCount?: number }
 }
 
 /**
  * Who started a session. Anything but 'interactive' is an automation:
- * scheduled tasks, headless runs (`claude -p`, Agent SDK, `codex exec`),
- * or a subagent thread spawned by another session.
+ * scheduled tasks, headless runs (`claude -p`, Agent SDK, `codex exec`).
+ * 'subagent' marks Codex threads only: a Claude subagent has the origin of
+ * the session that launched it (see SessionMeta.isSubagent).
  */
 export type SessionOrigin = 'interactive' | 'scheduled' | 'headless' | 'subagent'
 
@@ -88,11 +91,14 @@ export interface SessionMeta {
   primaryModel: string
   toolCalls: Record<string, number>
   totalToolCalls: number
-  /** Tool calls made inside Task/Agent subagents launched by this session. */
-  subagentToolCalls?: number
   entrypoint: string
   gitBranch: string
   isSubagent: boolean
+  /**
+   * Subagents launched by this session, oldest first. Their tokens, tool calls
+   * and models are already included in this session's own figures.
+   */
+  subagents?: SessionMeta[]
   origin: SessionOrigin
   /** Scheduled tasks only: the task's name */
   automationName?: string

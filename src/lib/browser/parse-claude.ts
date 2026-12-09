@@ -75,6 +75,15 @@ export function activeTimer() {
   }
 }
 
+/**
+ * A "user" message nobody typed: a subagent reporting back, a background task
+ * finishing, skill text. Logs from before these tags existed read as typed.
+ */
+export function isInjected(entry: SessionEntry): boolean {
+  const sender = entry.origin?.kind
+  return !!entry.isMeta || (!!sender && sender !== 'human')
+}
+
 // A user turn is something the user actually typed: a prompt or a slash
 // command. Slash commands wrap themselves in <command-*> tags, so they count
 // even though they're noise for title purposes.
@@ -103,10 +112,8 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   let gitBranch = ''
   let firstUserMessage = ''
   let commandTitleFallback = ''
-  let sessionId = ''
   let compactions = 0
   const compactionPreTokens: number[] = []
-  let subagentToolCalls = 0
   let automationName: string | null = null
   const active = activeTimer()
 
@@ -115,7 +122,6 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     try { entry = JSON.parse(line) } catch { continue }
     let isPrompt = false
 
-    if (!sessionId && entry.sessionId) sessionId = entry.sessionId
     if (!cwd && entry.cwd) cwd = entry.cwd
     if (!gitBranch && entry.gitBranch) gitBranch = entry.gitBranch
     if (!entrypoint && entry.entrypoint) entrypoint = entry.entrypoint
@@ -132,15 +138,14 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
         typeof content === 'string' ? [content]
         : Array.isArray(content) ? content.filter(b => b.type === 'text').map(b => b.text ?? '')
         : []
-      isPrompt = texts.some(isUserPrompt)
+      const injected = isInjected(entry)
+      isPrompt = !injected && texts.some(isUserPrompt)
       if (isPrompt) userTurns++
-      // Task/Agent results carry the subagent's own tool-call count.
-      subagentToolCalls += entry.toolUseResult?.totalToolUseCount ?? 0
       const text = texts[0]
       if (text && userMessages === 1) automationName = scheduledTaskName(text)
-      if (text && !firstUserMessage) {
+      if (text && !injected && !firstUserMessage) {
         if (!isHarnessNoise(text)) {
-          firstUserMessage = text.slice(0, 150)
+          firstUserMessage = text.length > 150 ? `${text.slice(0, 150).trimEnd()}…` : text
         } else if (!commandTitleFallback) {
           // Session opened with a slash command — remember it as a fallback
           // title in case no real user prompt ever follows.
@@ -187,8 +192,7 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
 
   const isSubagent = virtualPath.includes('/subagents/')
   const origin: SessionMeta['origin'] =
-    isSubagent ? 'subagent'
-    : automationName !== null ? 'scheduled'
+    automationName !== null ? 'scheduled'
     : entrypoint === 'sdk-cli' ? 'headless'
     : 'interactive'
 
@@ -196,13 +200,16 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   const totalToolCalls = Object.values(toolCalls).reduce((a, b) => a + b, 0)
   const primaryModel = modelArr.find(m => m.includes('opus')) || modelArr[0] || 'unknown'
 
-  // virtualPath format: "{projectSlug}/{filename}.jsonl"
+  // virtualPath format: "{projectSlug}/{filename}.jsonl", or
+  // "{projectSlug}/{parentSessionId}/subagents/…/agent-{id}.jsonl"
   const pathParts = virtualPath.split('/')
-  const projectSlug = pathParts[0] ?? ''
-  const fileBasename = (pathParts[1] ?? '').replace('.jsonl', '')
+  const projectSlug = pathParts[0]
+  const fileBasename = pathParts[pathParts.length - 1].replace('.jsonl', '')
 
   return {
-    id: sessionId || fileBasename,
+    // The filename, not the entries' sessionId: subagents log their parent's
+    // sessionId, and forked sessions carry over the original's.
+    id: fileBasename,
     source: 'code',
     projectSlug,
     projectPath: cwd || slugToDisplayPath(projectSlug),
@@ -224,7 +231,6 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
     primaryModel,
     toolCalls,
     totalToolCalls,
-    subagentToolCalls,
     entrypoint,
     gitBranch,
     isSubagent,
@@ -236,30 +242,90 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
   }
 }
 
-export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle): Promise<SessionMeta[]> {
-  const sessions: SessionMeta[] = []
+interface Transcript {
+  path: string
+  raw: string
+  /** Subagents only: the short task label, from the sidecar .meta.json */
+  description?: string
+}
+
+async function readDescription(dir: FileSystemDirectoryHandle, file: string): Promise<string | undefined> {
+  const raw = await readTextFile(dir, file.replace('.jsonl', '.meta.json'))
+  try { return raw ? JSON.parse(raw).description : undefined } catch { return undefined }
+}
+
+/** Subagent transcripts under a session's folder, at any depth (workflows nest theirs). */
+async function* walkSubagents(dir: FileSystemDirectoryHandle, path: string): AsyncGenerator<Transcript> {
+  for (const file of await listFiles(dir, '.jsonl')) {
+    if (!file.startsWith('agent-')) continue // e.g. a workflow's journal.jsonl
+    const raw = await readTextFile(dir, file)
+    if (raw) yield { path: `${path}/${file}`, raw, description: await readDescription(dir, file) }
+  }
+  for (const name of await listDirs(dir)) {
+    const sub = await getSubDir(dir, name)
+    if (sub) yield* walkSubagents(sub, `${path}/${name}`)
+  }
+}
+
+/** Every transcript under projects/: sessions plus the subagents they launched. */
+async function* walkTranscripts(claudeHandle: FileSystemDirectoryHandle): AsyncGenerator<Transcript> {
   const projectsDir = await getSubDir(claudeHandle, 'projects')
-  if (!projectsDir) return sessions
+  if (!projectsDir) return
 
-  const projectSlugs = await listDirs(projectsDir)
-
-  for (const slug of projectSlugs) {
+  for (const slug of await listDirs(projectsDir)) {
     const projectDir = await getSubDir(projectsDir, slug)
     if (!projectDir) continue
 
-    const files = await listFiles(projectDir, '.jsonl')
-    for (const file of files) {
+    for (const file of await listFiles(projectDir, '.jsonl')) {
       const raw = await readTextFile(projectDir, file)
-      if (!raw) continue
-      const virtualPath = `${slug}/${file}`
-      const meta = parseSessionText(raw, virtualPath)
-      if (meta) sessions.push(meta)
+      if (raw) yield { path: `${slug}/${file}`, raw }
+    }
+    for (const sessionId of await listDirs(projectDir)) {
+      const subagentsDir = await getSubDir(projectDir, sessionId, 'subagents')
+      if (subagentsDir) yield* walkSubagents(subagentsDir, `${slug}/${sessionId}/subagents`)
     }
   }
+}
 
-  return sessions.sort(
-    (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
-  )
+/** "{slug}/{sessionId}" for a session's transcript or any of its subagents'. */
+function parentPath(path: string): string {
+  return path.split('/subagents/')[0].replace('.jsonl', '')
+}
+
+/** Nest a subagent under its parent, adding its usage to the parent's figures. */
+function attachSubagent(parent: SessionMeta, sub: SessionMeta) {
+  sub.origin = parent.origin
+  parent.subagents = [sub, ...(parent.subagents ?? [])] // visited newest first
+  parent.inputTokens += sub.inputTokens
+  parent.outputTokens += sub.outputTokens
+  parent.cacheCreationTokens += sub.cacheCreationTokens
+  parent.cacheReadTokens += sub.cacheReadTokens
+  parent.totalToolCalls += sub.totalToolCalls
+  for (const [name, count] of Object.entries(sub.toolCalls)) {
+    parent.toolCalls[name] = (parent.toolCalls[name] ?? 0) + count
+  }
+  parent.models = Array.from(new Set([...parent.models, ...sub.models]))
+}
+
+export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle): Promise<SessionMeta[]> {
+  const all: SessionMeta[] = []
+  for await (const { path, raw, description } of walkTranscripts(claudeHandle)) {
+    const meta = parseSessionText(raw, path)
+    if (!meta) continue
+    if (description) meta.firstUserMessage = description
+    all.push(meta)
+  }
+  all.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
+
+  // Nest subagents under the session that launched them. A subagent whose
+  // parent transcript is gone stays at the top level rather than vanishing.
+  const byPath = new Map(all.map(s => [s.filePath, s]))
+  return all.filter(s => {
+    const parent = s.isSubagent && byPath.get(`${parentPath(s.filePath)}.jsonl`)
+    if (!parent) return true
+    attachSubagent(parent, s)
+    return false
+  })
 }
 
 export async function getActiveSessions(
@@ -285,14 +351,7 @@ export async function getSessionDetail(
   const projectsDir = await getSubDir(claudeHandle, 'projects')
   if (!projectsDir) return null
 
-  const pathParts = session.filePath.split('/')
-  const projectSlug = pathParts[0]
-  const fileName = pathParts[1] ?? `${session.id}.jsonl`
-
-  const projectDir = await getSubDir(projectsDir, projectSlug)
-  if (!projectDir) return null
-
-  const raw = await readTextFile(projectDir, fileName)
+  const raw = await readTextFile(projectsDir, ...session.filePath.split('/'))
   if (!raw) return null
 
   const entries: SessionEntry[] = []
@@ -329,7 +388,9 @@ function entrySearchableText(entry: SessionEntry): { role: 'user' | 'assistant';
     }
   }
   if (texts.length === 0) return null
-  return { role: entry.type, texts }
+  // A subagent's prompt was written by the agent that launched it
+  const typed = entry.type === 'user' && !isInjected(entry) && !entry.isSidechain
+  return { role: typed ? 'user' : 'assistant', texts }
 }
 
 /**
@@ -352,7 +413,7 @@ export function searchSessionEntries(
     const ext = entrySearchableText(entry)
     if (!ext) continue
     for (const text of ext.texts) {
-      if (ext.role === 'user' && isHarnessNoise(text)) continue
+      if (entry.type === 'user' && isHarnessNoise(text)) continue
       re.lastIndex = 0
       let m: RegExpExecArray | null
       while ((m = re.exec(text)) !== null) {
@@ -436,13 +497,18 @@ function buildModelBreakdown(
   sessions: SessionMeta[]
 ): Array<{ model: string; sessions: number; outputTokens: number }> {
   const map = new Map<string, { sessions: number; outputTokens: number }>()
-  for (const s of sessions) {
-    const model = s.primaryModel
+  const add = (model: string, count: number, outputTokens: number) => {
     // Sessions with no assistant reply have no model — leave them out of the
     // breakdown rather than charting an "unknown" bucket.
-    if (!model || model === 'unknown') continue
+    if (!model || model === 'unknown') return
     const ex = map.get(model) || { sessions: 0, outputTokens: 0 }
-    map.set(model, { sessions: ex.sessions + 1, outputTokens: ex.outputTokens + s.outputTokens })
+    map.set(model, { sessions: ex.sessions + count, outputTokens: ex.outputTokens + outputTokens })
+  }
+  for (const s of sessions) {
+    // Credit subagent output to the model that wrote it, not the parent's
+    const subs = s.subagents ?? []
+    add(s.primaryModel, 1, s.outputTokens - subs.reduce((n, x) => n + x.outputTokens, 0))
+    for (const sub of subs) add(sub.primaryModel, 0, sub.outputTokens)
   }
   return Array.from(map.entries()).map(([model, st]) => ({ model, ...st })).sort((a, b) => b.sessions - a.sessions)
 }
@@ -676,55 +742,42 @@ export function mergeCommands(
 export async function buildCommandsDataFull(
   claudeHandle: FileSystemDirectoryHandle
 ): Promise<ShellCommandsData> {
-  const projectsDir = await getSubDir(claudeHandle, 'projects')
-  if (!projectsDir) return { totalCommands: 0, uniqueBaseCommands: 0, categories: [], patterns: [], toolBreakdown: [] }
-
   const patternMap: Record<string, {
     baseCmd: string; subCmd: string | null; category: string
     toolName: string; count: number; sessions: Set<string>; exampleArgs: string
   }> = {}
   const toolTotals: Record<string, number> = {}
-  const projectSlugs = await listDirs(projectsDir)
 
-  for (const slug of projectSlugs) {
-    const projectDir = await getSubDir(projectsDir, slug)
-    if (!projectDir) continue
-    const files = await listFiles(projectDir, '.jsonl')
-    for (const file of files) {
-      const sessionId = file.replace('.jsonl', '')
-      const raw = await readTextFile(projectDir, file)
-      if (!raw) continue
+  for await (const { path, raw } of walkTranscripts(claudeHandle)) {
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue
+      let entry: SessionEntry
+      try { entry = JSON.parse(line) } catch { continue }
+      if (entry.type !== 'assistant' || !entry.message) continue
+      if (!Array.isArray(entry.message.content)) continue
 
-      for (const line of raw.split('\n')) {
-        if (!line.trim()) continue
-        let entry: SessionEntry
-        try { entry = JSON.parse(line) } catch { continue }
-        if (entry.type !== 'assistant' || !entry.message) continue
-        if (!Array.isArray(entry.message.content)) continue
+      for (const block of entry.message.content) {
+        if (block.type !== 'tool_use' || block.name !== 'Bash') continue
+        const input = block.input as Record<string, unknown> | undefined
+        if (!input) continue
+        let cmdStr = typeof input.command === 'string' ? input.command : null
+        if (!cmdStr) continue
+        if (cmdStr.includes('\n')) cmdStr = extractRepresentativeLine(cmdStr)
 
-        for (const block of entry.message.content) {
-          if (block.type !== 'tool_use' || block.name !== 'Bash') continue
-          const input = block.input as Record<string, unknown> | undefined
-          if (!input) continue
-          let cmdStr = typeof input.command === 'string' ? input.command : null
-          if (!cmdStr) continue
-          if (cmdStr.includes('\n')) cmdStr = extractRepresentativeLine(cmdStr)
+        const normalized = normalizeCommand(cmdStr)
+        if (!normalized) continue
 
-          const normalized = normalizeCommand(cmdStr)
-          if (!normalized) continue
-
-          toolTotals['Bash'] = (toolTotals['Bash'] ?? 0) + 1
-          const key = `Bash::${normalized.baseCmd}::${normalized.subCmd ?? ''}`
-          if (!patternMap[key]) {
-            patternMap[key] = {
-              baseCmd: normalized.baseCmd, subCmd: normalized.subCmd,
-              category: normalized.category, toolName: 'Bash',
-              count: 0, sessions: new Set(), exampleArgs: normalized.args,
-            }
+        toolTotals['Bash'] = (toolTotals['Bash'] ?? 0) + 1
+        const key = `Bash::${normalized.baseCmd}::${normalized.subCmd ?? ''}`
+        if (!patternMap[key]) {
+          patternMap[key] = {
+            baseCmd: normalized.baseCmd, subCmd: normalized.subCmd,
+            category: normalized.category, toolName: 'Bash',
+            count: 0, sessions: new Set(), exampleArgs: normalized.args,
           }
-          patternMap[key].count++
-          patternMap[key].sessions.add(sessionId)
         }
+        patternMap[key].count++
+        patternMap[key].sessions.add(parentPath(path))
       }
     }
   }

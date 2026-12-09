@@ -22,7 +22,7 @@ const SECTION_SEGMENTS = new Set(['sessions', 'projects', 'tools', 'analytics', 
 function isTypingTarget(el: EventTarget | null): boolean {
   const n = el as HTMLElement | null
   if (!n) return false
-  return n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.isContentEditable
+  return n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable
 }
 
 /**

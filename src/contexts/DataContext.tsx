@@ -30,6 +30,14 @@ export interface HiddenAutomations {
   tokens: number
 }
 
+/** Finds a session, or a subagent nested under one. */
+function findSession(data: ClaudeData | null, id: string): SessionMeta | undefined {
+  for (const s of data?.sessions ?? []) {
+    const match = s.id === id ? s : s.subagents?.find(x => x.id === id)
+    if (match) return match
+  }
+}
+
 const isAutomation = (s: { origin: string }) => s.origin !== 'interactive'
 
 // ── Claude slice ───────────────────────────────────────────────────────────────
@@ -382,10 +390,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   // Source-aware: dispatches to the Code, extra-folder, or Cowork loader by origin.
   const loadClaudeSessionDetail = useCallback(async (id: string): Promise<SessionDetail | null> => {
-    const codeSession = claude.data?.sessions.find(s => s.id === id)
+    const codeSession = findSession(claude.data, id)
     if (codeSession && claude.handle) return getSessionDetail(claude.handle, codeSession)
     for (const p of claudeExtra) {
-      const s = p.data?.sessions.find(s => s.id === id)
+      const s = findSession(p.data, id)
       if (s && p.handle) return getSessionDetail(p.handle, s)
     }
     const coworkSession = cowork.data?.sessions.find(s => s.id === id)

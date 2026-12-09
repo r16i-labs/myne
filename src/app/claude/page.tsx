@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { useData } from '@/contexts/DataContext'
-import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass, formatDuration } from '@/lib/utils'
+import { formatNumber, formatRelativeTime, projectDisplayName, shortModelName, modelBadgeClass, appBadgeClass, formatDuration } from '@/lib/utils'
 import StatCard from '@/components/StatCard'
 import { OriginBadge, HiddenAutomationsNote } from '@/components/Automations'
 import ActivityChart from '@/components/charts/ActivityChart'
@@ -36,12 +36,12 @@ export default function ClaudeDashboardPage() {
 
   const leashPoints = useMemo<LeashPoint[]>(() =>
     // Leash = calls per prompt you typed, so automations never belong here
-    (claudeView?.sessions ?? []).filter(s => s.origin === 'interactive').map(s => ({
+    (claudeView?.sessions ?? []).filter(s => s.origin === 'interactive' && !s.isSubagent).map(s => ({
       id: s.filePath,
       href: `/claude/sessions/${s.id}`,
       title: s.title || s.firstUserMessage,
       prompts: s.userTurns,
-      calls: s.totalToolCalls + (s.subagentToolCalls ?? 0),
+      calls: s.totalToolCalls,
       activeMs: s.activeMs,
       startMs: new Date(s.startTime).getTime(),
       project: projectDisplayName(s.projectPath),
@@ -193,7 +193,7 @@ export default function ClaudeDashboardPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2.5 flex-shrink-0">
-                        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line">
+                        <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${appBadgeClass(s.entrypoint)}`}>
                           {entrypointLabel(s.entrypoint)}
                         </span>
                         <span className="text-xs text-ok font-mono tabular-nums w-14 text-right">

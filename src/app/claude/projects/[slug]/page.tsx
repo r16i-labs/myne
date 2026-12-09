@@ -109,7 +109,11 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
           <p className="text-xs text-ink-faint mt-1">Find which sessions discussed a topic — searches your messages and the agent&apos;s replies across this project.</p>
         </div>
         <ConversationSearch
-          sessions={sessions.map(s => ({ id: s.id, title: s.firstUserMessage, timeLabel: formatRelativeTime(s.startTime) }))}
+          sessions={sessions.flatMap(s => [s, ...(s.subagents ?? [])]).map(s => ({
+            id: s.id,
+            title: s.isSubagent ? `Subagent · ${s.firstUserMessage}` : s.firstUserMessage,
+            timeLabel: formatRelativeTime(s.startTime),
+          }))}
           search={searchSession}
           basePath="/claude"
           agent="claude"

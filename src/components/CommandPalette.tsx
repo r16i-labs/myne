@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Command } from 'cmdk'
 import { useData } from '@/contexts/DataContext'
@@ -32,9 +32,11 @@ const PAGES = (['claude', 'codex'] as const).flatMap(a =>
 export default function CommandPalette({ open, onOpenChange, agent }: Props) {
   const router = useRouter()
   const { claudeView, codex } = useData()
+  const [query, setQuery] = useState('')
+  useEffect(() => { if (!open) setQuery('') }, [open])
 
   // Jump-to-session list for the active agent (data is already in memory).
-  const sessions = useMemo(() => {
+  const all = useMemo(() => {
     if (agent === 'codex') {
       return (codex.data?.sessions ?? []).map(s => ({
         id: s.id,
@@ -43,13 +45,23 @@ export default function CommandPalette({ open, onOpenChange, agent }: Props) {
         href: `/codex/sessions/${s.id}`,
       }))
     }
-    return (claudeView?.sessions ?? []).map(s => ({
+    return (claudeView?.sessions ?? []).flatMap(s => [s, ...(s.subagents ?? [])]).map(s => ({
       id: s.id,
       title: s.firstUserMessage || s.title || 'empty session',
-      subtitle: projectDisplayName(s.projectPath),
+      subtitle: `${s.isSubagent ? 'subagent · ' : ''}${projectDisplayName(s.projectPath)}`,
       href: `/claude/sessions/${s.id}`,
     }))
   }, [agent, claudeView?.sessions, codex.data?.sessions])
+
+  // The 50 most recent matches; subagents only once you search for something
+  const sessions = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    return all.filter(s => {
+      if (!words.length) return !s.subtitle.startsWith('subagent · ')
+      const text = `${s.title} ${s.subtitle} ${s.id}`.toLowerCase()
+      return words.every(w => text.includes(w))
+    }).slice(0, 50)
+  }, [all, query])
 
   if (!open) return null
 
@@ -70,6 +82,8 @@ export default function CommandPalette({ open, onOpenChange, agent }: Props) {
       >
         <Command.Input
           autoFocus
+          value={query}
+          onValueChange={setQuery}
           placeholder="Search pages and sessions…"
           className="w-full bg-transparent border-b border-line px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none"
         />
@@ -88,7 +102,7 @@ export default function CommandPalette({ open, onOpenChange, agent }: Props) {
 
           {sessions.length > 0 && (
             <Command.Group heading="Jump to session">
-              {sessions.slice(0, 50).map(s => (
+              {sessions.map(s => (
                 <Command.Item
                   key={s.id}
                   value={`${s.title} ${s.subtitle} ${s.id}`}

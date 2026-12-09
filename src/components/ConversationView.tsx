@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState } from 'react'
 import type { SessionEntry, ContentBlock } from '@/lib/types'
+import { isInjected } from '@/lib/browser/parse-claude'
 import { formatNumber, formatDateTime } from '@/lib/utils'
 
 // When true (print / Save-as-PDF), every block renders fully expanded and
@@ -234,7 +235,7 @@ export default function ConversationView({ entries, forceExpanded = false }: Con
             {/* Header */}
             <div className="flex items-center gap-3 mb-2">
               <span className={`microlabel ${isUser ? '' : 'text-claude'}`}>
-                {isUser ? 'You' : 'Claude'}
+                {!isUser ? 'Claude' : entry.origin?.kind === 'peer' ? 'Agent' : isInjected(entry) ? 'System' : 'You'}
               </span>
               {model && model !== '<synthetic>' && (
                 <span className="text-xs text-ink-faint font-mono">
