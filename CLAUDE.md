@@ -263,7 +263,7 @@ ShellCommandsData     // totalCommands, uniqueBaseCommands, categories[], patter
 
 | Storage | What | Size |
 |---|---|---|
-| IndexedDB | Two `FileSystemDirectoryHandle` pointers | < 1 KB |
+| IndexedDB | Folder handles, plus one cached summary per Claude transcript | ~1 KB × transcript count (under 1 MB for ~700) |
 | localStorage / sessionStorage | Nothing | 0 |
 | Cache API / Service Worker | Nothing | 0 |
 | JS heap — Claude sessions | `SessionMeta[]` (always loaded) | ~600 bytes × session count |

@@ -80,6 +80,65 @@ export async function loadClaudeExtras(): Promise<StoredProfile[]> {
   })
 }
 
+// ── Claude session summary cache ─────────────────────────────────────────────
+// One record per Claude folder, in the same store as the handles.
+
+const SESSIONS_PREFIX = 'claude:sessions:'
+
+// A load that is still running when its cache is deleted must not write the
+// record back. Removed profile ids are random and never reused, so they stay
+// blocked. Deleting everything bumps the generation instead, because the main
+// folder's id is used again after a reconnect.
+const removedFolders = new Set<string>()
+let cacheGen = 0
+
+export function sessionCacheGen(): number {
+  return cacheGen
+}
+
+export async function loadSessionCache(folderId: string): Promise<unknown> {
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const req = tx.objectStore(STORE).get(SESSIONS_PREFIX + folderId)
+    req.onsuccess = () => { db.close(); resolve(req.result ?? null) }
+    req.onerror = () => { db.close(); reject(req.error) }
+    tx.onabort = () => { db.close(); reject(tx.error) }
+  })
+}
+
+/** Saves the record unless the folder's cache was deleted after `gen` was read. */
+export async function saveSessionCache(folderId: string, record: unknown, gen: number): Promise<void> {
+  const db = await openIDB()
+  // Checked right before the write: a delete issued after this runs after the put.
+  if (removedFolders.has(folderId) || gen !== cacheGen) { db.close(); return }
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put(record, SESSIONS_PREFIX + folderId)
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = () => { db.close(); reject(tx.error) }
+    tx.onabort = () => { db.close(); reject(tx.error) } // e.g. out of space
+  })
+}
+
+/** Delete one folder's cached summaries, or every folder's when no id is given. */
+export async function removeSessionCache(folderId?: string): Promise<void> {
+  if (folderId === undefined) cacheGen++
+  else removedFolders.add(folderId)
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(
+      folderId === undefined
+        ? IDBKeyRange.bound(SESSIONS_PREFIX, SESSIONS_PREFIX + '\uffff')
+        : SESSIONS_PREFIX + folderId
+    )
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = () => { db.close(); reject(tx.error) }
+    tx.onabort = () => { db.close(); reject(tx.error) }
+  })
+}
+
 export async function verifyPermission(handle: FileSystemDirectoryHandle): Promise<boolean> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const opts = { mode: 'read' as any }

@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo } 
 import posthog from 'posthog-js'
 import {
   saveHandle, loadHandle, removeHandle, verifyPermission, isFSAccessSupported,
-  saveClaudeExtras, loadClaudeExtras, type StoredProfile,
+  saveClaudeExtras, loadClaudeExtras, removeSessionCache, type StoredProfile,
 } from '@/lib/browser/fs-access'
 import {
   getAllSessions, getActiveSessions, getSessionDetail,
@@ -241,9 +241,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // ── Claude helpers ─────────────────────────────────────────────────────────
 
   // Reads + aggregates one Claude folder. Active sessions live inside overview.
-  async function loadClaudeFolder(handle: FileSystemDirectoryHandle): Promise<ClaudeData> {
+  async function loadClaudeFolder(handle: FileSystemDirectoryHandle, cacheId: string): Promise<ClaudeData> {
     const [sessions, active] = await Promise.all([
-      getAllSessions(handle),
+      getAllSessions(handle, cacheId),
       getActiveSessions(handle),
     ])
     return {
@@ -259,7 +259,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   async function parseClaudeExtra(id: string, handle: FileSystemDirectoryHandle) {
     setClaudeExtra(list => list.map(p => p.id === id ? { ...p, loading: true, error: null } : p))
     try {
-      const data = await loadClaudeFolder(handle)
+      const data = await loadClaudeFolder(handle, id)
       setClaudeExtra(list => list.map(p => p.id === id
         ? { ...p, handle, data, loading: false, error: null, lastUpdated: new Date() }
         : p))
@@ -275,7 +275,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   ) {
     setClaude(s => ({ ...s, loading: true, error: null }))
     try {
-      const data = await loadClaudeFolder(handle)
+      const data = await loadClaudeFolder(handle, 'default')
       const { sessions, overview } = data
       setClaude(s => ({
         ...s,
@@ -321,6 +321,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const disconnectClaude = useCallback(() => {
     removeHandle('claude').catch(() => {})
     saveClaudeExtras([]).catch(() => {})
+    removeSessionCache().catch(() => {})
     setClaude({ handle: null, data: null, loading: false, error: null, lastUpdated: null })
     setClaudeExtra([])
     setClaudeFilter('all')
@@ -355,6 +356,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, [fsSupported, claude.handle, claudeExtra])
 
   const removeClaudeProfile = useCallback((id: string) => {
+    removeSessionCache(id).catch(() => {})
     setClaudeExtra(list => {
       const next = list.filter(p => p.id !== id)
       saveClaudeExtras(next.map(({ id, name, handle }) => ({ id, name, handle }))).catch(() => {})

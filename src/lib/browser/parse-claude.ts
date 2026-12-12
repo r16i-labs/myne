@@ -4,7 +4,7 @@
  */
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
-import { getSubDir, listFiles, listDirs, readTextFile } from './fs-access'
+import { getSubDir, listFiles, listDirs, readTextFile, loadSessionCache, saveSessionCache, sessionCacheGen } from './fs-access'
 import type {
   SessionEntry,
   SessionMeta,
@@ -90,6 +90,10 @@ export function isInjected(entry: SessionEntry): boolean {
 function isUserPrompt(text: string): boolean {
   return !isHarnessNoise(text) || /^\s*<command-(name|message)>/.test(text)
 }
+
+// Bump this whenever the shape of SessionMeta or the way it is derived from a
+// transcript changes. Cached summaries with another version are thrown away.
+const PARSER_VERSION = 1
 
 function parseSessionText(raw: string, virtualPath: string): SessionMeta | null {
   if (!raw.trim()) return null
@@ -250,9 +254,12 @@ function parseSessionText(raw: string, virtualPath: string): SessionMeta | null 
 
 interface Transcript {
   path: string
-  raw: string
+  size: number
+  mtime: number
+  /** The file's contents, or null if it could not be read. */
+  text(): Promise<string | null>
   /** Subagents only: the short task label, from the sidecar .meta.json */
-  description?: string
+  description?(): Promise<string | undefined>
 }
 
 async function readDescription(dir: FileSystemDirectoryHandle, file: string): Promise<string | undefined> {
@@ -260,12 +267,22 @@ async function readDescription(dir: FileSystemDirectoryHandle, file: string): Pr
   try { return raw ? JSON.parse(raw).description : undefined } catch { return undefined }
 }
 
+/** One transcript's size and last-modified time, with the text read only when asked for. */
+async function openTranscript(dir: FileSystemDirectoryHandle, file: string, path: string): Promise<Transcript | null> {
+  try {
+    const f = await (await dir.getFileHandle(file)).getFile()
+    return { path, size: f.size, mtime: f.lastModified, text: () => f.text().catch(() => null) }
+  } catch {
+    return null
+  }
+}
+
 /** Subagent transcripts under a session's folder, at any depth (workflows nest theirs). */
 async function* walkSubagents(dir: FileSystemDirectoryHandle, path: string): AsyncGenerator<Transcript> {
   for (const file of await listFiles(dir, '.jsonl')) {
     if (!file.startsWith('agent-')) continue // e.g. a workflow's journal.jsonl
-    const raw = await readTextFile(dir, file)
-    if (raw) yield { path: `${path}/${file}`, raw, description: await readDescription(dir, file) }
+    const t = await openTranscript(dir, file, `${path}/${file}`)
+    if (t) yield { ...t, description: () => readDescription(dir, file) }
   }
   for (const name of await listDirs(dir)) {
     const sub = await getSubDir(dir, name)
@@ -283,8 +300,8 @@ async function* walkTranscripts(claudeHandle: FileSystemDirectoryHandle): AsyncG
     if (!projectDir) continue
 
     for (const file of await listFiles(projectDir, '.jsonl')) {
-      const raw = await readTextFile(projectDir, file)
-      if (raw) yield { path: `${slug}/${file}`, raw }
+      const t = await openTranscript(projectDir, file, `${slug}/${file}`)
+      if (t) yield t
     }
     for (const sessionId of await listDirs(projectDir)) {
       const subagentsDir = await getSubDir(projectDir, sessionId, 'subagents')
@@ -313,14 +330,38 @@ function attachSubagent(parent: SessionMeta, sub: SessionMeta) {
   parent.models = Array.from(new Set([...parent.models, ...sub.models]))
 }
 
-export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle): Promise<SessionMeta[]> {
+/** A transcript's summary as cached; meta is null when the file gave no summary. */
+interface CachedFile { size: number; mtime: number; meta: SessionMeta | null }
+
+/**
+ * Summaries of every transcript in a Claude folder. They are cached in
+ * IndexedDB under cacheId, so only files whose size or last-modified time
+ * changed are read again.
+ */
+export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle, cacheId: string): Promise<SessionMeta[]> {
+  const gen = sessionCacheGen()
+  const stored = await loadSessionCache(cacheId).catch(() => null) as
+    { v?: number; files?: Record<string, CachedFile> } | null
+  const old = (stored?.v === PARSER_VERSION && stored.files) || {}
+  const files: Record<string, CachedFile> = {}
+
   const all: SessionMeta[] = []
-  for await (const { path, raw, description } of walkTranscripts(claudeHandle)) {
-    const meta = parseSessionText(raw, path)
-    if (!meta) continue
-    if (description) meta.firstUserMessage = description
-    all.push(meta)
+  for await (const t of walkTranscripts(claudeHandle)) {
+    let entry: CachedFile | undefined = old[t.path]
+    if (!entry || entry.size !== t.size || entry.mtime !== t.mtime) {
+      const raw = await t.text()
+      if (raw === null) continue // unreadable: try again next load
+      const meta = parseSessionText(raw, t.path)
+      const description = meta && await t.description?.()
+      if (meta && description) meta.firstUserMessage = description
+      entry = { size: t.size, mtime: t.mtime, meta }
+    }
+    files[t.path] = entry
+    if (entry.meta) all.push(entry.meta)
   }
+  // Save before nesting: attachSubagent adds each subagent's usage to its parent.
+  await saveSessionCache(cacheId, { v: PARSER_VERSION, files }, gen).catch(() => {})
+
   all.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
 
   // Nest subagents under the session that launched them. A subagent whose
@@ -754,7 +795,9 @@ export async function buildCommandsDataFull(
   }> = {}
   const toolTotals: Record<string, number> = {}
 
-  for await (const { path, raw } of walkTranscripts(claudeHandle)) {
+  for await (const { path, text } of walkTranscripts(claudeHandle)) {
+    const raw = await text()
+    if (!raw) continue
     for (const line of raw.split('\n')) {
       if (!line.trim()) continue
       let entry: SessionEntry
