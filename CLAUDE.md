@@ -1,6 +1,6 @@
 # Myne — Codebase Guide for AI Agents
 
-Local dashboard for Claude Code, Cowork and Codex CLI session analytics. `npx myne` runs Next.js 16 and a read-only file endpoint on 127.0.0.1. The browser parses the data. The hosted site serves the landing page without the local server.
+Local dashboard for Claude Code, Cowork and Codex CLI session analytics. `npx @r16i-labs/myne` runs Next.js 16 and a read-only file endpoint on 127.0.0.1. The browser parses the data. The hosted site serves the landing page without the local server.
 
 ---
 

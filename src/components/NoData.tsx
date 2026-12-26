@@ -15,7 +15,7 @@ export default function NoData({ agent, mode, error }: Props) {
         <div className="text-center space-y-4">
           <p className="microlabel">{agent === 'claude' ? 'Claude Code' : 'Codex'}</p>
           {mode === 'hosted' ? (
-            <p>Myne runs on your computer. Run <code className="font-mono text-claude">npx myne</code> in your terminal.</p>
+            <p>Myne runs on your computer. Run <code className="font-mono text-claude whitespace-nowrap">npx @r16i-labs/myne</code> in your terminal.</p>
           ) : (
             <p>{error ?? <>No <code className="font-mono">~/.{agent}</code> folder found in your home folder.</>}</p>
           )}

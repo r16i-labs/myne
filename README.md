@@ -9,7 +9,7 @@ Myne shows how you use Claude Code, Cowork and Codex CLI. Explore sessions, toke
 Use Node.js 20.9 or newer, any modern browser and local sessions from Claude Code or Codex CLI.
 
 ```bash
-npx myne
+npx @r16i-labs/myne
 ```
 
 Myne finds the folders below, starts a read-only server on 127.0.0.1 and opens [the dashboard](http://localhost:6963). Choose an agent. Refresh to see new sessions, or reload the page to discover new folders. Press Ctrl+C in the terminal to stop Myne.
@@ -24,7 +24,7 @@ Myne reads files locally and parses them in your browser. It never writes to you
 Builds with a PostHog key send usage analytics by default. Page-view URLs can include session IDs and encoded project paths. Agent load events include counts of sessions, projects and tokens, tool usage totals and the top model. To disable telemetry, run
 
 ```bash
-MYNE_TELEMETRY=0 npx myne
+MYNE_TELEMETRY=0 npx @r16i-labs/myne
 ```
 
 You can also set `MYNE_TELEMETRY` to `off` or `false`, or set `DO_NOT_TRACK=1`.

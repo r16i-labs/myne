@@ -1,5 +1,5 @@
 {
-  "name": "myne",
+  "name": "@r16i-labs/myne",
   "version": "0.1.0",
   "license": "MIT",
   "scripts": {
@@ -29,6 +29,9 @@
     "postcss": "^8",
     "tailwindcss": "^4.3.5",
     "typescript": "^7"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "bin": {
     "myne": "bin/myne.js"

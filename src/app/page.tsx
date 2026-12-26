@@ -75,7 +75,7 @@ function CommandBlock() {
   const [copied, setCopied] = useState(false)
 
   async function copy() {
-    await navigator.clipboard.writeText('npx myne')
+    await navigator.clipboard.writeText('npx @r16i-labs/myne')
     setCopied(true)
     setTimeout(() => setCopied(false), 1600)
   }
@@ -84,7 +84,7 @@ function CommandBlock() {
     <div>
       <div className="flex items-center justify-between gap-4 bg-raised border border-line-strong rounded-sm pl-5 pr-2 py-2">
         <code className="font-mono text-lg text-ink">
-          <span className="text-ink-faint select-none">$ </span>npx myne
+          <span className="text-ink-faint select-none">$ </span>npx <span className="whitespace-nowrap">@r16i-labs/myne</span>
         </code>
         <button
           type="button"
@@ -204,7 +204,7 @@ export default function LandingPage() {
               <p className="text-ink-dim">
                 Myne sends usage analytics by default, including page views and session and token counts.
                 Page URLs can include session IDs and encoded project paths. To turn analytics off, start Myne
-                with <code className="font-mono text-[13px] text-ink">MYNE_TELEMETRY=0 npx myne</code> or
+                with <code className="font-mono text-[13px] text-ink">MYNE_TELEMETRY=0 npx <span className="whitespace-nowrap">@r16i-labs/myne</span></code> or
                 set <code className="font-mono text-[13px] text-ink">DO_NOT_TRACK=1</code>.
               </p>
             </div>
