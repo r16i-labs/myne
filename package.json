@@ -1,6 +1,7 @@
 {
   "name": "myne",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "node bin/myne.js --dev",
