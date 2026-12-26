@@ -1,7 +1,7 @@
 /**
  * Browser-compatible Claude Cowork ("local agent mode") data parser.
  *
- * Cowork stores data under (the folder the user connects):
+ * Cowork stores data under (local-agent-mode-sessions):
  *   <root>/<WORKSPACE_UUID>/<SESSION_UUID>/
  *     ├── spaces.json                ← Space names → folder paths
  *     ├── local_<UUID>.json          ← per-conversation metadata sidecar
@@ -14,7 +14,7 @@
  */
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
-import { getSubDir, listFiles, listDirs, readTextFile } from './fs-access'
+import { type Dir, getSubDir, listEntries, listFiles, listDirs, readTextFile, sessionCache, skipUnreadableFolder } from './fs-access'
 import { scheduledTaskName, activeTimer } from './parse-claude'
 import type { SessionMeta, SessionDetail, SessionEntry, ShellCommandsData, ShellCommandPattern, ShellCommandCategory } from '../types'
 
@@ -42,14 +42,7 @@ function msToIso(ms?: number): string {
   return ms && ms > 0 ? new Date(ms).toISOString() : ''
 }
 
-/** Aggregate one conversation's audit.jsonl + sidecar metadata into a SessionMeta. */
-function buildCoworkSessionMeta(
-  auditRaw: string,
-  meta: CoworkMeta,
-  spaceMap: Map<string, string>,
-  convId: string,
-  virtualPath: string,
-): SessionMeta {
+function parseAudit(auditRaw: string) {
   let startTime = ''
   let endTime = ''
   let userMessages = 0
@@ -117,6 +110,23 @@ function buildCoworkSessionMeta(
     if (ts && entry.message?.model !== '<synthetic>') active.tick(Date.parse(ts), isPrompt)
   }
 
+  return {
+    startTime, endTime, userMessages, assistantMessages, userTurns, inputTokens, outputTokens,
+    cacheCreationTokens, cacheReadTokens, models: Array.from(models), toolCalls, firstUserText, activeMs: active.ms,
+  }
+}
+
+function buildCoworkSessionMeta(
+  audit: ReturnType<typeof parseAudit>,
+  meta: CoworkMeta,
+  spaceMap: Map<string, string>,
+  convId: string,
+  virtualPath: string,
+): SessionMeta {
+  let { startTime, endTime } = audit
+  const { userMessages, assistantMessages, userTurns, inputTokens, outputTokens,
+    cacheCreationTokens, cacheReadTokens, models, toolCalls, firstUserText, activeMs } = audit
+
   // Fall back to sidecar timestamps when the JSONL has none.
   if (!startTime) startTime = msToIso(meta.createdAt)
   if (!endTime) endTime = msToIso(meta.lastActivityAt) || startTime
@@ -124,7 +134,7 @@ function buildCoworkSessionMeta(
   const durationMs =
     startTime && endTime ? new Date(endTime).getTime() - new Date(startTime).getTime() : 0
 
-  const modelArr = Array.from(models)
+  const modelArr = [...models]
   if (meta.model && modelArr.length === 0) modelArr.push(meta.model)
   const totalToolCalls = Object.values(toolCalls).reduce((a, b) => a + b, 0)
   const primaryModel = modelArr.find(m => m.includes('opus')) || modelArr[0] || meta.model || 'unknown'
@@ -146,7 +156,7 @@ function buildCoworkSessionMeta(
     startTime: startTime || new Date(0).toISOString(),
     endTime: endTime || new Date(0).toISOString(),
     durationMs: durationMs > 0 ? durationMs : 0,
-    activeMs: active.ms,
+    activeMs,
     messageCount: userMessages + assistantMessages,
     userMessages,
     assistantMessages,
@@ -174,7 +184,7 @@ function buildCoworkSessionMeta(
 }
 
 /** Build folder-path → Space-name map from a session dir's spaces.json. */
-async function loadSpaceMap(sessDir: FileSystemDirectoryHandle): Promise<Map<string, string>> {
+async function loadSpaceMap(sessDir: Dir): Promise<Map<string, string>> {
   const map = new Map<string, string>()
   const raw = await readTextFile(sessDir, 'spaces.json')
   if (!raw) return map
@@ -190,28 +200,35 @@ async function loadSpaceMap(sessDir: FileSystemDirectoryHandle): Promise<Map<str
   return map
 }
 
-export async function getAllCoworkSessions(rootHandle: FileSystemDirectoryHandle): Promise<SessionMeta[]> {
+export async function getAllCoworkSessions(rootHandle: Dir): Promise<SessionMeta[]> {
   const sessions: SessionMeta[] = []
+  // Bump the cache version when parseAudit changes.
+  const cache = await sessionCache<ReturnType<typeof parseAudit> | null>(rootHandle.root, 1)
   const workspaces = await listDirs(rootHandle)
 
   for (const ws of workspaces) {
-    const wsDir = await getSubDir(rootHandle, ws)
-    if (!wsDir) continue
-    const sessionDirs = await listDirs(wsDir)
+    const wsDir = getSubDir(rootHandle, ws)
+    const sessionDirs = await listDirs(wsDir).catch(skipUnreadableFolder)
 
     for (const sess of sessionDirs) {
-      const sessDir = await getSubDir(wsDir, sess)
-      if (!sessDir) continue
+      const sessDir = getSubDir(wsDir, sess)
 
       const spaceMap = await loadSpaceMap(sessDir)
-      const sidecars = await listFiles(sessDir, '.json')
+      const sidecars = await listFiles(sessDir, '.json').catch(skipUnreadableFolder)
 
       for (const file of sidecars) {
         if (!file.startsWith('local_')) continue
         const convId = file.replace(/\.json$/, '')
-
-        const auditRaw = await readTextFile(sessDir, convId, 'audit.jsonl')
-        if (!auditRaw) continue
+        const dir = getSubDir(sessDir, convId)
+        const entries = await listEntries(dir).catch(skipUnreadableFolder)
+        const entry = entries.find(e => e.kind === 'file' && e.name === 'audit.jsonl')
+        if (!entry) continue
+        const virtualPath = `${ws}/${sess}/${convId}/audit.jsonl`
+        const audit = await cache.read(virtualPath, entry, async () => {
+          const raw = await readTextFile(dir, entry.name)
+          return raw === null ? undefined : raw ? parseAudit(raw) : null
+        })
+        if (!audit) continue
 
         let meta: CoworkMeta = {}
         const metaRaw = await readTextFile(sessDir, file)
@@ -219,19 +236,19 @@ export async function getAllCoworkSessions(rootHandle: FileSystemDirectoryHandle
           try { meta = JSON.parse(metaRaw) as CoworkMeta } catch { /* keep empty */ }
         }
 
-        const virtualPath = `${ws}/${sess}/${convId}/audit.jsonl`
-        sessions.push(buildCoworkSessionMeta(auditRaw, meta, spaceMap, convId, virtualPath))
+        sessions.push(buildCoworkSessionMeta(audit, meta, spaceMap, convId, virtualPath))
       }
     }
   }
 
+  await cache.save()
   return sessions.sort(
     (a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
   )
 }
 
 export async function getCoworkSessionDetail(
-  rootHandle: FileSystemDirectoryHandle,
+  rootHandle: Dir,
   session: SessionMeta
 ): Promise<SessionDetail | null> {
   // virtualPath: "<ws>/<sess>/<convId>/audit.jsonl"
@@ -256,7 +273,7 @@ export async function getCoworkSessionDetail(
 
 /** Full commands scan — reads every Cowork audit.jsonl to extract shell command strings. */
 export async function buildCoworkCommandsFull(
-  rootHandle: FileSystemDirectoryHandle
+  rootHandle: Dir
 ): Promise<ShellCommandsData> {
   const empty: ShellCommandsData = { totalCommands: 0, uniqueBaseCommands: 0, categories: [], patterns: [], toolBreakdown: [] }
 
@@ -268,14 +285,12 @@ export async function buildCoworkCommandsFull(
 
   const workspaces = await listDirs(rootHandle)
   for (const ws of workspaces) {
-    const wsDir = await getSubDir(rootHandle, ws)
-    if (!wsDir) continue
-    const sessionDirs = await listDirs(wsDir)
+    const wsDir = getSubDir(rootHandle, ws)
+    const sessionDirs = await listDirs(wsDir).catch(skipUnreadableFolder)
 
     for (const sess of sessionDirs) {
-      const sessDir = await getSubDir(wsDir, sess)
-      if (!sessDir) continue
-      const sidecars = await listFiles(sessDir, '.json')
+      const sessDir = getSubDir(wsDir, sess)
+      const sidecars = await listFiles(sessDir, '.json').catch(skipUnreadableFolder)
 
       for (const file of sidecars) {
         if (!file.startsWith('local_')) continue

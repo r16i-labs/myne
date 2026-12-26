@@ -1,10 +1,12 @@
 /**
  * Browser-compatible Claude data parser.
- * Reads ~/.claude via the File System Access API.
+ * Reads ~/.claude via the local read-only endpoint.
  */
 
 import { normalizeCommand, extractRepresentativeLine } from './cmd-patterns'
-import { getSubDir, listFiles, listDirs, readTextFile, loadSessionCache, saveSessionCache, sessionCacheGen } from './fs-access'
+import {
+  type Dir, type Entry, listEntries, getSubDir, listFiles, listDirs, readTextFile, sessionCache, skipUnreadableFolder,
+} from './fs-access'
 import type {
   SessionEntry,
   SessionMeta,
@@ -262,50 +264,43 @@ interface Transcript {
   description?(): Promise<string | undefined>
 }
 
-async function readDescription(dir: FileSystemDirectoryHandle, file: string): Promise<string | undefined> {
+async function readDescription(dir: Dir, file: string): Promise<string | undefined> {
   const raw = await readTextFile(dir, file.replace('.jsonl', '.meta.json'))
   try { return raw ? JSON.parse(raw).description : undefined } catch { return undefined }
 }
 
 /** One transcript's size and last-modified time, with the text read only when asked for. */
-async function openTranscript(dir: FileSystemDirectoryHandle, file: string, path: string): Promise<Transcript | null> {
-  try {
-    const f = await (await dir.getFileHandle(file)).getFile()
-    return { path, size: f.size, mtime: f.lastModified, text: () => f.text().catch(() => null) }
-  } catch {
-    return null
-  }
+function openTranscript(dir: Dir, file: Entry, path: string): Transcript {
+  return { path, size: file.size, mtime: file.mtime, text: () => readTextFile(dir, file.name) }
 }
 
 /** Subagent transcripts under a session's folder, at any depth (workflows nest theirs). */
-async function* walkSubagents(dir: FileSystemDirectoryHandle, path: string): AsyncGenerator<Transcript> {
-  for (const file of await listFiles(dir, '.jsonl')) {
-    if (!file.startsWith('agent-')) continue // e.g. a workflow's journal.jsonl
-    const t = await openTranscript(dir, file, `${path}/${file}`)
-    if (t) yield { ...t, description: () => readDescription(dir, file) }
+async function* walkSubagents(dir: Dir, path: string): AsyncGenerator<Transcript> {
+  const entries = await listEntries(dir).catch(skipUnreadableFolder)
+  for (const file of entries) {
+    if (file.kind !== 'file' || !file.name.startsWith('agent-') || !file.name.endsWith('.jsonl')) continue
+    const t = openTranscript(dir, file, `${path}/${file.name}`)
+    yield { ...t, description: () => readDescription(dir, file.name) }
   }
-  for (const name of await listDirs(dir)) {
-    const sub = await getSubDir(dir, name)
-    if (sub) yield* walkSubagents(sub, `${path}/${name}`)
+  for (const { name, kind } of entries) {
+    if (kind === 'directory' && !name.startsWith('.')) yield* walkSubagents(getSubDir(dir, name), `${path}/${name}`)
   }
 }
 
 /** Every transcript under projects/: sessions plus the subagents they launched. */
-async function* walkTranscripts(claudeHandle: FileSystemDirectoryHandle): AsyncGenerator<Transcript> {
-  const projectsDir = await getSubDir(claudeHandle, 'projects')
-  if (!projectsDir) return
-
+async function* walkTranscripts(claudeHandle: Dir): AsyncGenerator<Transcript> {
+  const projectsDir = getSubDir(claudeHandle, 'projects')
   for (const slug of await listDirs(projectsDir)) {
-    const projectDir = await getSubDir(projectsDir, slug)
-    if (!projectDir) continue
-
-    for (const file of await listFiles(projectDir, '.jsonl')) {
-      const t = await openTranscript(projectDir, file, `${slug}/${file}`)
-      if (t) yield t
+    const projectDir = getSubDir(projectsDir, slug)
+    const entries = await listEntries(projectDir).catch(skipUnreadableFolder)
+    for (const file of entries) {
+      if (file.kind === 'file' && file.name.endsWith('.jsonl')) {
+        yield openTranscript(projectDir, file, `${slug}/${file.name}`)
+      }
     }
-    for (const sessionId of await listDirs(projectDir)) {
-      const subagentsDir = await getSubDir(projectDir, sessionId, 'subagents')
-      if (subagentsDir) yield* walkSubagents(subagentsDir, `${slug}/${sessionId}/subagents`)
+    for (const { name, kind } of entries) {
+      if (kind !== 'directory' || name.startsWith('.')) continue
+      yield* walkSubagents(getSubDir(projectDir, name, 'subagents'), `${slug}/${name}/subagents`)
     }
   }
 }
@@ -330,37 +325,23 @@ function attachSubagent(parent: SessionMeta, sub: SessionMeta) {
   parent.models = Array.from(new Set([...parent.models, ...sub.models]))
 }
 
-/** A transcript's summary as cached; meta is null when the file gave no summary. */
-interface CachedFile { size: number; mtime: number; meta: SessionMeta | null }
-
-/**
- * Summaries of every transcript in a Claude folder. They are cached in
- * IndexedDB under cacheId, so only files whose size or last-modified time
- * changed are read again.
- */
-export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle, cacheId: string): Promise<SessionMeta[]> {
-  const gen = sessionCacheGen()
-  const stored = await loadSessionCache(cacheId).catch(() => null) as
-    { v?: number; files?: Record<string, CachedFile> } | null
-  const old = (stored?.v === PARSER_VERSION && stored.files) || {}
-  const files: Record<string, CachedFile> = {}
-
+/** Summaries of every transcript in a Claude folder, including subagents. */
+export async function getAllSessions(claudeHandle: Dir, cacheId: string): Promise<SessionMeta[]> {
+  const cache = await sessionCache<SessionMeta | null>(cacheId, PARSER_VERSION)
   const all: SessionMeta[] = []
   for await (const t of walkTranscripts(claudeHandle)) {
-    let entry: CachedFile | undefined = old[t.path]
-    if (!entry || entry.size !== t.size || entry.mtime !== t.mtime) {
+    const summary = await cache.read(t.path, t, async () => {
       const raw = await t.text()
-      if (raw === null) continue // unreadable: try again next load
+      if (raw === null) return
       const meta = parseSessionText(raw, t.path)
       const description = meta && await t.description?.()
       if (meta && description) meta.firstUserMessage = description
-      entry = { size: t.size, mtime: t.mtime, meta }
-    }
-    files[t.path] = entry
-    if (entry.meta) all.push(entry.meta)
+      return meta
+    })
+    if (summary) all.push(summary)
   }
   // Save before nesting: attachSubagent adds each subagent's usage to its parent.
-  await saveSessionCache(cacheId, { v: PARSER_VERSION, files }, gen).catch(() => {})
+  await cache.save()
 
   all.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
 
@@ -376,13 +357,12 @@ export async function getAllSessions(claudeHandle: FileSystemDirectoryHandle, ca
 }
 
 export async function getActiveSessions(
-  claudeHandle: FileSystemDirectoryHandle
+  claudeHandle: Dir
 ): Promise<ActiveSessionInfo[]> {
   const sessions: ActiveSessionInfo[] = []
-  const sessionsDir = await getSubDir(claudeHandle, 'sessions')
-  if (!sessionsDir) return sessions
+  const sessionsDir = getSubDir(claudeHandle, 'sessions')
 
-  const files = await listFiles(sessionsDir, '.json')
+  const files = await listFiles(sessionsDir, '.json').catch(skipUnreadableFolder)
   for (const file of files) {
     const raw = await readTextFile(sessionsDir, file)
     if (!raw) continue
@@ -392,11 +372,10 @@ export async function getActiveSessions(
 }
 
 export async function getSessionDetail(
-  claudeHandle: FileSystemDirectoryHandle,
+  claudeHandle: Dir,
   session: SessionMeta
 ): Promise<SessionDetail | null> {
-  const projectsDir = await getSubDir(claudeHandle, 'projects')
-  if (!projectsDir) return null
+  const projectsDir = getSubDir(claudeHandle, 'projects')
 
   const raw = await readTextFile(projectsDir, ...session.filePath.split('/'))
   if (!raw) return null
@@ -787,7 +766,7 @@ export function mergeCommands(
 
 /** Full commands scan — reads every JSONL to extract Bash command strings. */
 export async function buildCommandsDataFull(
-  claudeHandle: FileSystemDirectoryHandle
+  claudeHandle: Dir
 ): Promise<ShellCommandsData> {
   const patternMap: Record<string, {
     baseCmd: string; subCmd: string | null; category: string

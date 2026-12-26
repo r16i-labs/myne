@@ -1,16 +1,115 @@
+'use client'
+
 import Link from 'next/link'
+import { useState } from 'react'
+import { useData } from '@/contexts/DataContext'
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// ─── Home-folder tree ─────────────────────────────────────────────────────────
+// What Myne opens inside ~. Rows marked `read` are the only things it touches.
 
-function AgentCard({ href, name, org, blurb, path, accent }: {
+type Row = {
+  prefix: string
+  name: string
+  note?: string
+  kind: 'folder' | 'read' | 'skip' | 'path'
+  accent?: 'claude' | 'codex' | 'cowork'
+  sample?: boolean
+}
+
+const TREE: Row[] = [
+  { prefix: '├── ', name: '.claude/', note: 'Claude Code', kind: 'folder', accent: 'claude' },
+  { prefix: '│   ├── ', name: 'projects/', note: 'session transcripts', kind: 'read', accent: 'claude' },
+  { prefix: '│   ├── ', name: 'sessions/*.json', note: 'running sessions', kind: 'read', accent: 'claude' },
+  { prefix: '│   └── ', name: 'settings, credentials, history', kind: 'skip' },
+  { prefix: '├── ', name: '.claude-work/', note: 'same files in each', kind: 'read', accent: 'claude', sample: true },
+  { prefix: '├── ', name: '.codex/', note: 'Codex', kind: 'folder', accent: 'codex' },
+  { prefix: '│   ├── ', name: 'state_5.sqlite', note: 'thread index', kind: 'read', accent: 'codex' },
+  { prefix: '│   ├── ', name: 'sessions/', note: 'session logs', kind: 'read', accent: 'codex' },
+  { prefix: '│   ├── ', name: 'archived_sessions/', note: 'archived logs', kind: 'read', accent: 'codex' },
+  { prefix: '│   └── ', name: 'settings, credentials, history', kind: 'skip' },
+  { prefix: '├── ', name: 'Library/', kind: 'path' },
+  { prefix: '│   └── ', name: 'Application Support/Claude*/', note: 'Cowork, if present', kind: 'folder', accent: 'cowork' },
+  { prefix: '│       └── ', name: 'local-agent-mode-sessions/', note: 'Cowork sessions', kind: 'read', accent: 'cowork' },
+  { prefix: '└── ', name: 'everything else', kind: 'skip' },
+]
+
+// Full literals — Tailwind JIT cannot see interpolated class names.
+const ACCENT_TEXT = { claude: 'text-claude', codex: 'text-codex', cowork: 'text-cowork' }
+const ACCENT_DOT = { claude: 'bg-claude', codex: 'bg-codex', cowork: 'bg-cowork' }
+
+function TreeRow({ row }: { row: Row }) {
+  const accent = row.accent ?? 'claude'
+  const isFolder = row.kind === 'folder' || (row.kind === 'read' && row.name.startsWith('.'))
+  const nameCls =
+    isFolder ? `${ACCENT_TEXT[accent]} font-medium`
+    : row.kind === 'read' ? 'text-ink'
+    : row.kind === 'path' ? 'text-ink-dim'
+    : 'text-ink-faint'
+
+  return (
+    <li className="contents">
+      <span className="whitespace-pre">
+        <span className="text-line-strong">{row.prefix}</span>
+        <span className={nameCls}>{row.name}</span>
+        {row.sample && <span className="microlabel text-ink-dim ml-3">Sample</span>}
+        {isFolder && row.note && (
+          <span className="block sm:hidden text-ink-dim pl-[4ch] whitespace-normal">{row.note}</span>
+        )}
+      </span>
+      <span className="flex items-center gap-2 justify-end sm:justify-start">
+        {row.kind === 'read' && <span className={`w-[9px] h-[9px] shrink-0 ${ACCENT_DOT[accent]}`} aria-hidden="true" />}
+        {row.kind === 'skip' && (
+          <span className="w-[9px] h-[9px] shrink-0 border border-ink-dim" aria-label="never opened" />
+        )}
+        {row.note && (
+          <span className="hidden sm:inline whitespace-nowrap text-ink-dim">{row.note}</span>
+        )}
+      </span>
+    </li>
+  )
+}
+
+// ─── Command + entry points ───────────────────────────────────────────────────
+
+function CommandBlock() {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    await navigator.clipboard.writeText('npx myne')
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4 bg-raised border border-line-strong rounded pl-5 pr-2 py-2">
+        <code className="font-mono text-lg text-ink">
+          <span className="text-ink-faint select-none">$ </span>npx myne
+        </code>
+        <button
+          type="button"
+          onClick={copy}
+          className={`font-mono text-xs px-3 py-1.5 rounded border transition-colors duration-150 ${
+            copied
+              ? 'border-ok/40 bg-ok/10 text-ok'
+              : 'border-claude/40 text-claude hover:border-claude/70 bg-overlay'
+          }`}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <p className="mt-3 text-sm text-ink-dim">
+        Run it in any terminal. Needs Node 18.18 or newer.
+      </p>
+    </div>
+  )
+}
+
+function EntryPoint({ href, name, accent }: {
   href: string
   name: string
-  org: string
-  blurb: string
-  path: string
   accent: 'claude' | 'codex'
 }) {
-  // Full literals — Tailwind JIT cannot see interpolated class names.
   const text = accent === 'claude' ? 'text-claude' : 'text-codex'
   const bar = accent === 'claude' ? 'bg-claude' : 'bg-codex'
   const hoverBorder = accent === 'claude' ? 'hover:border-claude/40' : 'hover:border-codex/40'
@@ -18,51 +117,29 @@ function AgentCard({ href, name, org, blurb, path, accent }: {
   return (
     <Link
       href={href}
-      className={`group relative card data-card p-7 text-left transition-colors duration-150 ${hoverBorder}`}
+      className={`group relative flex items-center justify-between gap-4 card pl-6 pr-5 py-4 transition-colors duration-150 ${hoverBorder}`}
     >
-      <span className={`absolute left-0 top-6 bottom-6 w-0.5 ${bar} opacity-60 group-hover:opacity-100 transition-opacity`} />
-      <div className="flex items-center justify-between gap-4 mb-2">
-        <p className="microlabel">{org}</p>
-        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-faint">Local source</span>
-      </div>
-      <h2 className="font-display text-2xl font-semibold tracking-[-0.035em] text-ink mb-4">{name}</h2>
-      <p className="text-sm text-ink-dim leading-relaxed mb-6">
-        {blurb} <span className="font-mono text-ink-faint">{path}</span>
-      </p>
-      <div className="border-t border-line pt-4 flex items-center justify-between">
-        <span className="system-state">Read only</span>
-        <span className={`inline-flex items-center gap-2 text-xs font-mono ${text}`}>
-          Open monitor
-          <span className="group-hover:translate-x-1 transition-transform">→</span>
-        </span>
-      </div>
+      <span className={`absolute left-0 top-3 bottom-3 w-0.5 ${bar}`} />
+      <span className="text-base font-medium text-ink">{name}</span>
+      <span className={`inline-flex items-center text-lg ${text}`}>
+        <span className="group-hover:translate-x-1 transition-transform">→</span>
+      </span>
     </Link>
-  )
-}
-
-function LedgerRow({ index, title, description }: {
-  index: string
-  title: string
-  description: string
-}) {
-  return (
-    <div className="grid grid-cols-[3rem_1fr] sm:grid-cols-[4rem_16rem_1fr] gap-x-6 gap-y-1 py-5 border-t border-line items-baseline">
-      <span className="font-mono text-sm text-ink-faint tabular-nums">{index}</span>
-      <h3 className="text-sm font-medium text-ink">{title}</h3>
-      <p className="col-start-2 sm:col-start-3 text-sm text-ink-dim leading-relaxed">{description}</p>
-    </div>
   )
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
+  const { mode } = useData()
+  const local = mode === 'local'
+
   return (
     <div className="min-h-screen bg-canvas">
       <div className="max-w-5xl mx-auto px-6 sm:px-8">
 
         {/* ── Masthead ─────────────────────────────────────────────────────── */}
-        <header className="flex items-center justify-between py-6 mb-24 border-b border-line">
+        <header className="flex items-center justify-between py-6 mb-12 sm:mb-16 border-b border-line">
           <div className="flex items-center gap-2.5">
             <svg className="w-5 h-5 text-ink" viewBox="0 0 128 128" aria-hidden="true">
               <polygon points="64,4 116,34 116,94 64,124 12,94 12,34" fill="none"
@@ -72,111 +149,82 @@ export default function LandingPage() {
             <span className="font-mono text-xs font-medium tracking-[0.24em] uppercase text-ink">myne</span>
           </div>
           <p className="system-state hidden sm:inline-flex">
-            Local processing · Private by design
+            Free &amp; open source
           </p>
         </header>
 
-        {/* ── Hero ─────────────────────────────────────────────────────────── */}
-        <section className="pb-20">
-          <p className="microlabel mb-6 rise-in">Personal agent intelligence / Local monitor</p>
-          <h1 className="font-display text-5xl sm:text-7xl font-semibold text-ink leading-[0.98] tracking-[-0.065em] mb-8 rise-in" style={{ animationDelay: '80ms' }}>
-            Know how you <span className="text-claude">actually</span><br />work with AI.
-          </h1>
-          <p className="text-lg text-ink-dim max-w-xl leading-relaxed mb-10 rise-in" style={{ animationDelay: '160ms' }}>
-            A private command center for Claude Code and Codex CLI. Inspect the
-            sessions, token spend, tools, commands, and habits shaping your work—
-            without sending a byte off your machine.
-          </p>
+        {/* ── Hero: command on the left, the home folder on the right ──────── */}
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-14 gap-y-14 pb-20">
+          <div>
+            <p className="microlabel mb-5">Personal agent intelligence / Local monitor</p>
+            <h1 className="font-display text-[2.6rem] sm:text-6xl lg:text-[3.4rem] font-semibold text-ink leading-[1.02] tracking-[-0.055em] [text-wrap:balance] mb-6">
+              Know how you <span className="text-claude">actually</span> work with AI.
+            </h1>
+            {mode !== 'checking' && (
+              <p className="text-base sm:text-lg text-ink-dim leading-relaxed mb-8 lg:max-w-md">
+                {local
+                  ? 'Myne is running on this computer. Pick an agent to open its dashboard.'
+                  : <>Myne starts on your computer, finds <code className="font-mono text-base">~/.claude</code>, <code className="font-mono text-base">~/.claude-*</code> and <code className="font-mono text-base">~/.codex</code> automatically, and opens your Claude Code and Codex dashboard in the browser.</>}
+              </p>
+            )}
 
-          <div className="flex flex-wrap gap-2 rise-in" style={{ animationDelay: '240ms' }}>
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">No account</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">No install</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint border border-line px-2.5 py-1.5">Free &amp; open source</span>
-          </div>
-
-          {/* ── Agent cards ─────────────────────────────────────────────────── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-14 rise-in" style={{ animationDelay: '320ms' }}>
-            <AgentCard
-              href="/claude"
-              name="Claude Code"
-              org="Anthropic"
-              blurb="Session history, token usage, tool calls, MCP servers, and project breakdowns from"
-              path="~/.claude"
-              accent="claude"
-            />
-            <AgentCard
-              href="/codex"
-              name="Codex"
-              org="OpenAI"
-              blurb="Thread history, token usage, project activity, and model breakdowns from"
-              path="~/.codex"
-              accent="codex"
-            />
-          </div>
-        </section>
-
-        {/* ── How it works ─────────────────────────────────────────────────── */}
-        <section className="pb-20">
-          <p className="microlabel mb-2">How it works</p>
-          <LedgerRow
-            index="01"
-            title="Open in Chrome or Edge"
-            description="Navigate to myne.r16ilabs.com. No install, no extension, no account required."
-          />
-          <LedgerRow
-            index="02"
-            title="Grant folder access"
-            description="Click 'Open monitor' and select your ~/.claude or ~/.codex folder. Your permission is remembered."
-          />
-          <LedgerRow
-            index="03"
-            title="See your analytics"
-            description="Myne reads and parses your session files instantly. Refresh anytime to catch up."
-          />
-          <div className="border-t border-line" />
-        </section>
-
-        {/* ── What you'll see ──────────────────────────────────────────────── */}
-        <section className="pb-20">
-          <p className="microlabel mb-6">What you&apos;ll see</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 border-t border-l border-line">
-            {[
-              'Sessions & durations',
-              'Token usage & models',
-              'Tool & MCP usage',
-              'Shell command patterns',
-              'Project breakdowns',
-              'Hourly activity charts',
-            ].map((label, index) => (
-              <div key={label} className="border-b border-r border-line px-4 py-4">
-                <span className="font-mono text-[9px] text-ink-faint mr-3 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-                <span className="text-sm text-ink-dim">{label}</span>
+            {mode === 'checking' ? (
+              <div role="status" aria-label="Checking for Myne" className="w-5 h-5 border border-ink-dim border-t-transparent rounded-full animate-spin" />
+            ) : local ? (
+              <div className="space-y-3">
+                <EntryPoint href="/claude" name="Claude Code" accent="claude" />
+                <EntryPoint href="/codex" name="Codex" accent="codex" />
               </div>
-            ))}
+            ) : (
+              <CommandBlock />
+            )}
           </div>
-        </section>
 
-        {/* ── Privacy note ─────────────────────────────────────────────────── */}
-        <section className="pb-24">
-          <div className="card p-8 sm:flex items-baseline gap-10">
-            <p className="microlabel flex-shrink-0 mb-3 sm:mb-0">Privacy</p>
-            <div>
-              <h3 className="font-display text-xl font-semibold tracking-[-0.025em] text-ink mb-2">
-                Your data never leaves your browser.
-              </h3>
-              <p className="text-sm text-ink-dim leading-relaxed max-w-lg">
-                Myne uses the browser&apos;s File System Access API to read your local
-                session files directly — no uploads, no servers, no cloud sync. It is
-                strictly read-only and never modifies your agent data.
+          <div>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-4">
+              <p className="microlabel text-ink-dim whitespace-nowrap">Inside your home folder</p>
+              <p className="microlabel text-[11px] text-ink flex items-center gap-5 whitespace-nowrap">
+                <span className="flex items-center gap-2"><span className="w-[9px] h-[9px] bg-ink" aria-hidden="true" />Filled = read</span>
+                <span className="flex items-center gap-2"><span className="w-[9px] h-[9px] border border-ink-dim" aria-hidden="true" />Never opened</span>
+              </p>
+            </div>
+            <ul className="grid grid-cols-[1fr_auto] sm:grid-cols-[max-content_auto] sm:justify-between items-baseline gap-x-4 sm:gap-x-8 leading-[1.9] font-mono text-[11px] sm:text-[13px]">
+              <li className="contents">
+                <span className="text-ink font-medium">~</span>
+                <span />
+              </li>
+              {TREE.map((row, i) => <TreeRow key={i} row={row} />)}
+            </ul>
+
+            <div className="mt-6 space-y-2 text-sm leading-relaxed lg:max-w-lg">
+              <p className="text-ink">
+                Myne reads these files locally and never changes them. Only your
+                computer can reach the dashboard.
+              </p>
+              <p className="text-ink-dim">
+                Myne sends usage analytics by default, including page views and session and token counts.
+                Page URLs can include session IDs and encoded project paths. To turn analytics off, start Myne
+                with <code className="font-mono text-[13px] text-ink">MYNE_TELEMETRY=0 npx myne</code> or
+                set <code className="font-mono text-[13px] text-ink">DO_NOT_TRACK=1</code>.
               </p>
             </div>
           </div>
         </section>
 
+        {/* ── What you'll see ──────────────────────────────────────────────── */}
+        <section className="border-t border-line py-10 grid grid-cols-1 sm:grid-cols-[12rem_1fr] gap-x-14 gap-y-3 items-baseline mb-12">
+          <p className="microlabel text-ink-dim">What you&apos;ll see</p>
+          <p className="text-lg text-ink leading-relaxed max-w-3xl [text-wrap:pretty]">
+            Sessions and how long they ran, token usage by model, tool and MCP
+            usage, the shell commands you repeat, a breakdown by project, and
+            charts of your activity by hour.
+          </p>
+        </section>
+
         {/* ── Footer ───────────────────────────────────────────────────────── */}
         <footer className="border-t border-line py-8 flex items-center justify-between">
-          <span className="font-mono text-[11px] text-ink-faint">MIT License</span>
-          <span className="font-mono text-[11px] text-ink-faint">Built by r16i labs</span>
+          <span className="font-mono text-xs text-ink-dim">MIT License</span>
+          <span className="font-mono text-xs text-ink-dim">Built by r16i labs</span>
         </footer>
 
       </div>

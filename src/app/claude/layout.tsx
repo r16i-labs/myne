@@ -1,22 +1,14 @@
 'use client'
 
 import Sidebar from '@/components/Sidebar'
-import FolderPicker from '@/components/FolderPicker'
+import NoData from '@/components/NoData'
 import { useData } from '@/contexts/DataContext'
 
 export default function ClaudeLayout({ children }: { children: React.ReactNode }) {
-  const { claude, connectClaude, fsSupported } = useData()
+  const { claude, mode } = useData()
 
-  if (!claude.handle || claude.error) {
-    return (
-      <FolderPicker
-        agent="claude"
-        onConnect={connectClaude}
-        loading={claude.loading}
-        error={claude.error}
-        fsSupported={fsSupported}
-      />
-    )
+  if (mode !== 'local' || !claude.handle || claude.error) {
+    return <NoData agent="claude" mode={mode} error={claude.error} />
   }
 
   return (

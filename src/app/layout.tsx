@@ -15,18 +15,18 @@ const geistMono = Geist_Mono({
   variable: '--font-mono',
 })
 
+const description = 'Run Myne locally to explore Claude Code and Codex sessions, tokens, tools, commands and projects. Usage analytics are optional.'
+
 export const metadata: Metadata = {
   title: {
     default: 'Myne — AI session analytics',
     template: '%s — Myne',
   },
-  description:
-    'Local-first browser dashboard for Claude Code and Codex CLI. See your sessions, token usage, tool calls, shell commands, and project breakdowns — all in your browser, privately.',
+  description,
   metadataBase: new URL('https://myne.r16ilabs.com'),
   openGraph: {
     title: 'Myne — AI session analytics',
-    description:
-      'Local-first dashboard for Claude Code and Codex CLI. Sessions, tokens, tools, and commands — all in your browser, nothing leaves your machine.',
+    description,
     url: 'https://myne.r16ilabs.com',
     siteName: 'Myne',
     type: 'website',
@@ -35,8 +35,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Myne — AI session analytics',
-    description:
-      'Local-first dashboard for Claude Code and Codex CLI. Sessions, tokens, tools, and commands — all in your browser, nothing leaves your machine.',
+    description,
   },
   robots: {
     index: true,

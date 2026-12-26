@@ -1,6 +1,6 @@
 # Myne — Codebase Guide for AI Agents
 
-Local-first browser dashboard for Claude Code and Codex CLI session analytics. Next.js 15 app — all data parsing runs in the browser via the File System Access API. No backend, no API routes, no Node.js runtime involved in data access.
+Local dashboard for Claude Code, Cowork and Codex CLI session analytics. `npx myne` runs Next.js 15 and a read-only file endpoint on 127.0.0.1. The browser parses the data. The hosted site serves the landing page without the local server.
 
 ---
 
@@ -23,63 +23,46 @@ components. To restyle the app, edit the token files only.
 ## Commands
 
 ```bash
-npm install      # Also runs postinstall: copies sql-wasm.wasm → public/
-npm run dev      # Start dev server at http://localhost:3000
-npm run build    # Production build
-npm run start    # Serve production build
+npm install      # prepare copies sql-wasm.wasm into public/
+npm run dev      # node bin/myne.js --dev at http://localhost:6963
+npm run build    # Production Next.js build
+npm start        # node bin/myne.js
+npm test         # node --test bin/
 ```
 
-No Node version constraint for data access — sql.js replaced `node:sqlite`. Node 18+ is sufficient to run Next.js.
+Use Node 18.18+ and a modern browser. Pass `--no-open` to skip launching the browser or `--port <n>` to override PORT and the default 6963. With a PostHog key in the build, page views and agent totals are enabled by default. Set `MYNE_TELEMETRY=0` (also `off` or `false`) or `DO_NOT_TRACK=1` at launch to opt out.
 
 ---
 
 ## Architecture
 
-### Data layer (browser-only)
-
-All data access runs client-side. There are no API routes.
+### Data layer
 
 | File | Purpose |
 |---|---|
-| `src/lib/browser/parse-claude.ts` | Parses `~/.claude` via File System Access API. All session JSONL parsing lives here. |
-| `src/lib/browser/parse-codex.ts` | Parses `~/.codex` via sql.js (WASM SQLite) + File System Access API. |
-| `src/lib/browser/fs-access.ts` | File System Access API helpers (`readTextFile`, `readBinaryFile`, `listFiles`, `listDirs`, `getSubDir`) and IndexedDB handle persistence (`saveHandle`, `loadHandle`, `removeHandle`). |
+| `bin/myne.js` | Serves Next and handles /__myne/{roots,list,file,config} locally. Checks Host on all requests and Origin and fetch site on the endpoint. |
+| `src/lib/browser/parse-claude.ts` | Parses Claude Code JSONL. Checks size and mtime from listings before fetching transcripts. |
+| `src/lib/browser/parse-cowork.ts` | Parses Cowork audit logs and sidecars in place on macOS. |
+| `src/lib/browser/parse-codex.ts` | Parses Codex logs and the thread index via sql.js (WASM SQLite). |
+| `src/lib/browser/fs-access.ts` | Fetch-backed file and listing helpers. A Dir holds a root ID, relative segments and basename. IndexedDB stores transcript summaries for all three agents. |
 | `src/lib/browser/cmd-patterns.ts` | Shared shell command normalization and classification. Used by both parsers. |
 | `src/lib/types.ts` | All shared TypeScript interfaces. |
 | `src/lib/utils.ts` | Pure formatting helpers: `formatNumber`, `formatRelativeTime`, `formatDuration`, `shortModelName`, `projectDisplayName`. |
 
 ### State management
 
-`src/contexts/DataContext.tsx` is the single source of truth. It holds two slices:
+`src/contexts/DataContext.tsx` is the single source of truth. On mount it asks `/__myne/roots` for folders. Mode starts as `checking`, then becomes `local` on success or `hosted` on failure. Each local slice has a `Dir` in its handle field, parsed data, loading/error state and a timestamp. Codex keeps thread rows for lazy loading.
 
-```typescript
-interface ClaudeState {
-  handle: FileSystemDirectoryHandle | null  // null = not connected
-  data: ClaudeData | null                   // null = not yet parsed
-  loading: boolean
-  error: string | null
-  lastUpdated: Date | null
-}
+The primary Claude folder is `~/.claude` or the first matching profile. Its summary cache key is `default`. Extra profiles use their root IDs. The all-sources view also merges Cowork. No directory handles are persisted.
 
-interface CodexState extends ClaudeState {
-  _loaded: CodexLoadedData | null  // raw thread rows needed for detail + commands lazy loading
-}
-```
-
-Pages consume state via `useData()`. Actions:
-- `connectClaude()` / `connectCodex()` — opens folder picker, saves handle, triggers parse
-- `refreshClaude()` / `refreshCodex()` — re-parses from the stored handle
-- `loadClaudeCommands()` / `loadCodexCommands()` — lazy loads command data (expensive re-scan)
-- `loadClaudeSessionDetail(id)` / `loadCodexSessionDetail(id)` — lazy loads one session's entries
-
-Handles are persisted to IndexedDB (`myne-fs-v1` database, `handles` store) and restored on mount. On restore, `verifyPermission()` is called — if the browser requires re-grant, the user sees `FolderPicker` again.
+Pages consume state via `useData()`. Refresh parses known folders again, including Cowork on Claude refresh. Reload to discover new folders. Commands and session details load on demand via the agent's context callbacks.
 
 ### Pages
 
-All pages are `'use client'`. Layouts gate on folder connection.
+All pages are `'use client'`. Layouts gate on mode and folder availability.
 
 ```
-/                             Landing — agent selector (src/app/page.tsx)
+/                             Hosted command or local agent selector (src/app/page.tsx)
 /claude                       Claude dashboard — Recent/Active session toggle
 /claude/sessions              Session list with search
 /claude/sessions/[id]         Session detail (conversation view)
@@ -98,8 +81,7 @@ All pages are `'use client'`. Layouts gate on folder connection.
 src/components/
 ├── Sidebar.tsx                Nav + refresh button + last-updated timestamp.
 │                              Calls refreshClaude/refreshCodex from DataContext.
-├── FolderPicker.tsx           Shown by layout when handle is null or errored.
-│                              Includes hidden-folder tips (macOS: ⌘⇧., Windows: %USERPROFILE%).
+├── NoData.tsx                 Checking, hosted, missing folder or parse error.
 ├── ConversationView.tsx       Renders Claude session entries ('use client')
 ├── CodexConversationView.tsx  Renders Codex session entries ('use client')
 ├── SessionsTable.tsx          Reusable sessions list table
@@ -119,17 +101,7 @@ src/components/
 
 ### All pages are 'use client'
 
-There are no server components under `/claude` or `/codex`. Every page reads from `useData()`. Layouts (`src/app/claude/layout.tsx`, `src/app/codex/layout.tsx`) handle the connect gate:
-
-```tsx
-'use client'
-export default function ClaudeLayout({ children }) {
-  const { claude, connectClaude, fsSupported } = useData()
-  if (!claude.handle || claude.error)
-    return <FolderPicker agent="claude" onConnect={connectClaude} ... />
-  return <><Sidebar .../><main>{claude.loading ? <Spinner/> : children}</main></>
-}
-```
+There are no server components under `/claude` or `/codex`. Every page reads from `useData()`. Layouts (`src/app/claude/layout.tsx`, `src/app/codex/layout.tsx`) show `NoData` while checking, on the hosted site, when the agent folder is missing or when parsing fails. During parsing the main content shows a spinner.
 
 ### Params in dynamic routes
 
@@ -263,8 +235,8 @@ ShellCommandsData     // totalCommands, uniqueBaseCommands, categories[], patter
 
 | Storage | What | Size |
 |---|---|---|
-| IndexedDB | Folder handles, plus one cached summary per Claude transcript | ~1 KB × transcript count (under 1 MB for ~700) |
-| localStorage / sessionStorage | Nothing | 0 |
+| IndexedDB | One cached summary per transcript | ~1 KB × transcript count (under 1 MB for ~700) |
+| localStorage | PostHog state when enabled | Varies |
 | Cache API / Service Worker | Nothing | 0 |
 | JS heap — Claude sessions | `SessionMeta[]` (always loaded) | ~600 bytes × session count |
 | JS heap — Codex sessions | `CodexSession[]` + `_threads` | ~800 bytes × session count |
@@ -279,25 +251,23 @@ Typical total for a moderate user: 3–6 MB. Session detail entries are transien
 
 ## Common gotchas
 
-- **Browser requirement** — File System Access API is Chrome/Edge 86+ only. Firefox and Safari will show the "Browser not supported" screen.
-- **Hidden folders** — macOS users must press `⌘ ⇧ .` in the folder picker to reveal `.claude` and `.codex`. Windows users type the full path in the address bar (`%USERPROFILE%\.claude`). `FolderPicker.tsx` shows these hints.
+- **Origin** — IndexedDB is per origin. Keep localhost and port 6963 stable to reuse cached summaries.
+- **Packaging** — ship the normal Next build and `next.config.mjs`. A TypeScript config would require a dev dependency at startup.
+- **File access** — allow only Claude `projects/**` and `sessions/*.json`, Codex `state_5.sqlite`, `sessions/**` and `archived_sessions/**`, and the first macOS `~/Library/Application Support/Claude*/local-agent-mode-sessions` tree. Validate both requested and resolved paths. Skip symlinks in listings.
 - **Tailwind JIT purging** — never interpolate class names from variables. See the pattern section above.
 - **`use(params)` for dynamic routes** — Next.js 15 requires `React.use()` to unwrap async params in client components. Do not `await params`.
-- **Codex `rollout_path`** — stored as an absolute path in SQLite, written by Codex. `absToRelSegments()` in `fs-access.ts` converts it to segments relative to the root handle. Will not resolve if the handle root name doesn't match the path.
+- **Codex `rollout_path`** — stored as an absolute path in SQLite, written by Codex. `absToRelSegments()` in `fs-access.ts` converts it to segments relative to the root. Will not resolve if the root name doesn't match the path.
 - **HourlyActivityChart order** — hours run 6am→5am (not 0→23). `HOUR_ORDER = Array.from({length:24}, (_,i) => (i+6)%24)`
-- **sql.js WASM path** — `sql-wasm.wasm` must be in `public/`. The `postinstall` script in `package.json` copies it from `node_modules/sql.js/dist/`. If it's missing after a fresh install, run `npm install` again.
+- **sql.js WASM path** — `sql-wasm.wasm` must be in `public/`. The `prepare` script in `package.json` copies it from `node_modules/sql.js/dist/`. If it's missing after a fresh install, run `npm install` again.
 - **Active session elapsed time** — use `SessionMeta.startTime` (JSONL-derived ISO string) as the source of truth, not `ActiveSessionInfo.startedAt` (process launch time). They differ when claude-desktop restarts.
 
 ---
 
 ## What deliberately does not exist
 
-- No API routes — `src/app/api/` does not exist
-- No server-side data access — no `fs`, `path`, `os`, or `node:sqlite` imports in any page or component
-- No backend of any kind
-- No authentication
-- No network requests from the app (beyond loading the Next.js app itself)
-- No write operations to `~/.claude` or `~/.codex`
+- No API routes under `src/app` and no local file server in the hosted deployment
+- No filesystem access in pages or components. Only `bin/myne.js` serves local files, on 127.0.0.1 only
+- No authentication or writes to any data root
 - No `better-sqlite3` — sql.js is used instead (WASM, no native addon)
-- No `serverExternalPackages` in `next.config.ts`
+- No `serverExternalPackages` in `next.config.mjs`
 - No Service Worker or Cache API usage

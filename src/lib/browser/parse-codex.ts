@@ -1,11 +1,11 @@
 /**
  * Browser-compatible Codex data parser.
- * Reads ~/.codex via sql.js (WASM SQLite) + the File System Access API.
+ * Reads ~/.codex via sql.js (WASM SQLite) + the local read-only endpoint.
  */
 
 import initSqlJs, { type Database } from 'sql.js'
 import { normalizeCommand } from './cmd-patterns'
-import { readBinaryFile, readTextFile, getSubDir, absToRelSegments } from './fs-access'
+import { readBinaryFile, readTextFile, type Dir, type Entry, absToRelSegments, getSubDir, listEntries, sessionCache, skipUnreadableFolder } from './fs-access'
 import type {
   CodexSession,
   SessionOrigin,
@@ -36,7 +36,7 @@ async function getSql() {
   return _SQL
 }
 
-async function openDb(codexHandle: FileSystemDirectoryHandle): Promise<Database | null> {
+async function openDb(codexHandle: Dir): Promise<Database | null> {
   const SQL = await getSql()
   const bytes = await readBinaryFile(codexHandle, 'state_5.sqlite')
   if (!bytes) return null
@@ -184,10 +184,10 @@ export interface CodexLoadedData {
 }
 
 export async function loadAllCodexData(
-  codexHandle: FileSystemDirectoryHandle
+  codexHandle: Dir
 ): Promise<CodexLoadedData> {
   const db = await openDb(codexHandle)
-  if (!db) throw new Error('Could not open state_5.sqlite — make sure you selected your ~/.codex folder')
+  if (!db) throw new Error('Could not open ~/.codex/state_5.sqlite')
 
   // Non-archived top-level threads. Subagent threads belong to their parent
   // session, matching how Claude subagent files are left out.
@@ -203,6 +203,28 @@ export async function loadAllCodexData(
 
   db.close()
 
+  // Bump the cache version when parseRolloutStats changes.
+  const cache = await sessionCache<RolloutStats>(codexHandle.root, 1)
+  // A batch can contain many rollouts from the same day. Share that listing.
+  const listings = new Map<string, Promise<Map<string, Entry>>>()
+  async function rolloutStats(parts: string[]) {
+    const parent = parts.slice(0, -1)
+    const key = parent.join('/')
+    let entries = listings.get(key)
+    if (!entries) {
+      entries = listEntries(getSubDir(codexHandle, ...parent))
+        .catch(skipUnreadableFolder)
+        .then(rows => new Map(rows.map(e => [e.name, e])))
+      listings.set(key, entries)
+    }
+    const file = (await entries).get(parts[parts.length - 1])
+    if (file?.kind !== 'file') return
+    return cache.read(parts.join('/'), file, async () => {
+      const raw = await readTextFile(codexHandle, ...parts)
+      return raw === null ? undefined : parseRolloutStats(raw)
+    })
+  }
+
   // Read rollout JSONLs in parallel (batched to avoid too many concurrent reads)
   const BATCH = 20
   const richThreads: RichThread[] = []
@@ -216,9 +238,8 @@ export async function loadAllCodexData(
 
         if (row.rollout_path) {
           relPath = absToRelSegments(row.rollout_path, codexHandle.name)
-          if (relPath) {
-            const raw = await readTextFile(codexHandle, ...relPath)
-            if (raw) stats = parseRolloutStats(raw)
+          if (relPath && ['sessions', 'archived_sessions'].includes(relPath[0])) {
+            stats = await rolloutStats(relPath) ?? stats
           }
         }
         return { ...row, _stats: stats, _rolloutRelPath: relPath } as RichThread
@@ -227,6 +248,7 @@ export async function loadAllCodexData(
     richThreads.push(...results)
   }
 
+  await cache.save()
   return {
     ...buildCodexData(richThreads, mcpNames),
     commands: buildCodexCommandsData(richThreads),
@@ -372,7 +394,7 @@ function buildCodexCommandsData(threads: RichThread[]): ShellCommandsData {
 
 /** Full commands scan — re-reads rollout files to extract actual command strings. */
 export async function buildCodexCommandsFull(
-  codexHandle: FileSystemDirectoryHandle,
+  codexHandle: Dir,
   threads: RichThread[]
 ): Promise<ShellCommandsData> {
   const patternMap: Record<string, {
@@ -493,7 +515,7 @@ export function searchCodexEntries(
 }
 
 export async function loadCodexSessionDetail(
-  codexHandle: FileSystemDirectoryHandle,
+  codexHandle: Dir,
   thread: RichThread
 ): Promise<CodexSessionDetail | null> {
   if (!thread._rolloutRelPath) return null

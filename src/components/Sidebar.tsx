@@ -2,9 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
 import { useData } from '@/contexts/DataContext'
-import CoworkHelp from './CoworkHelp'
 
 interface NavItem {
   href: string
@@ -15,12 +13,6 @@ interface SidebarProps {
   basePath: string
   agent: 'claude' | 'codex'
 }
-
-// Cowork data lives under ~/Library, which Chrome's File System Access API
-// hard-blocks ("system files"), so it can't be connected from the browser yet.
-// Parser + merged-view wiring stay in place; flip this to re-enable the UI once
-// a data bridge (export script / local backend) exists.
-const COWORK_ENABLED = true
 
 const NAV_ITEMS: { claude: NavItem[]; codex: NavItem[] } = {
   claude: [
@@ -52,24 +44,14 @@ function formatLastUpdated(d: Date): string {
 export default function Sidebar({ basePath, agent }: SidebarProps) {
   const pathname = usePathname()
   const {
-    claude, codex, cowork, refreshClaude, refreshCodex, connectCowork, disconnectCowork,
-    claudeSources, claudeFilter, setClaudeFilter, addClaudeFolder, removeClaudeProfile,
+    claude, codex, cowork, refreshClaude, refreshCodex,
+    claudeSources, claudeFilter, setClaudeFilter,
     includeAutomations, setIncludeAutomations, automationCounts,
   } = useData()
   const items = NAV_ITEMS[agent]
 
   const state = agent === 'claude' ? claude : codex
   const refresh = agent === 'claude' ? refreshClaude : refreshCodex
-
-  // Which Cowork helper modal is open, if any.
-  const [coworkHelp, setCoworkHelp] = useState<'connect' | 'refresh' | null>(null)
-
-  // Refresh reloads the connected sources; Cowork data is a manual local copy,
-  // so remind the user to re-sync it after refreshing.
-  const handleRefresh = () => {
-    refresh()
-    if (COWORK_ENABLED && agent === 'claude' && cowork.handle) setCoworkHelp('refresh')
-  }
 
   // Full literals — Tailwind JIT cannot see interpolated class names.
   const accentText = agent === 'claude' ? 'text-claude' : 'text-codex'
@@ -165,7 +147,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
         <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
           <p className="microlabel mb-2">Source</p>
           <div className="space-y-0.5">
-            {claudeSources.length > 1 && (
+            {(claudeSources.length > 1 || cowork.handle) && (
               <button
                 onClick={() => setClaudeFilter('all')}
                 className={`w-full text-left px-2 py-1 rounded text-xs font-mono transition-colors ${
@@ -186,28 +168,9 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
                   {src.name}
                   <span className="text-ink-faint">{src.count === null ? ' · …' : ` · ${src.count}`}</span>
                 </button>
-                {src.removable && (
-                  <button
-                    onClick={() => removeClaudeProfile(src.id)}
-                    title={`Remove ${src.name}`}
-                    className="flex-shrink-0 px-1 text-ink-faint opacity-0 group-hover:opacity-100 hover:text-danger transition-all"
-                  >
-                    ✕
-                  </button>
-                )}
               </div>
             ))}
           </div>
-          <button
-            onClick={addClaudeFolder}
-            title="Add another ~/.claude folder"
-            className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded border border-line text-xs font-mono text-ink-faint hover:text-ink-dim hover:border-line-strong transition-colors"
-          >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            Add folder
-          </button>
         </div>
       )}
 
@@ -234,37 +197,12 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
         </div>
       )}
 
-      {/* Cowork connect — Claude view only (additive second data source) */}
-      {COWORK_ENABLED && agent === 'claude' && (
-        <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
-          {cowork.handle ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-cowork flex-shrink-0" />
-                <span className="text-xs font-mono text-cowork truncate">
-                  Cowork{cowork.loading ? '…' : ` · ${cowork.data?.sessions.length ?? 0}`}
-                </span>
-              </div>
-              <button
-                onClick={disconnectCowork}
-                title="Disconnect Cowork data"
-                className="flex-shrink-0 text-xs text-ink-faint hover:text-ink-dim transition-colors"
-              >
-                Disconnect
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setCoworkHelp('connect')}
-              title="Connect Cowork data (copied out of ~/Library)"
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded border border-cowork/25 bg-cowork/10 text-xs font-mono text-cowork hover:bg-cowork/15 transition-colors"
-            >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Connect Cowork
-            </button>
-          )}
+      {agent === 'claude' && cowork.handle && (
+        <div className="mobile-sidebar-extra px-4 py-3 border-t border-line flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-cowork" />
+          <span className="text-xs font-mono text-cowork">
+            Cowork{cowork.loading ? '…' : ` · ${cowork.data?.sessions.length ?? 0}`}
+          </span>
         </div>
       )}
 
@@ -282,7 +220,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             </p>
           </div>
           <button
-            onClick={handleRefresh}
+            onClick={refresh}
             disabled={state.loading}
             title="Refresh data"
             className="flex-shrink-0 p-1.5 rounded border border-line text-ink-faint hover:text-ink hover:border-line-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -297,17 +235,6 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
           </button>
         </div>
       </div>
-
-      {coworkHelp && (
-        <CoworkHelp
-          mode={coworkHelp}
-          onClose={() => setCoworkHelp(null)}
-          onSelectFolder={() => {
-            setCoworkHelp(null)
-            connectCowork()
-          }}
-        />
-      )}
     </aside>
   )
 }

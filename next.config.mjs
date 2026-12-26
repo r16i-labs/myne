@@ -1,6 +1,5 @@
-import type { NextConfig } from 'next'
-
-const config: NextConfig = {
+/** @type {import("next").NextConfig} */
+const config = {
   // sql.js loads its WASM via fetch from /sql-wasm.wasm (public dir) — no webpack WASM needed.
   // But we do need to tell webpack that 'fs', 'path', 'crypto' have no browser equivalents.
   webpack: (config, { isServer }) => {

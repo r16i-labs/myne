@@ -1,22 +1,14 @@
 'use client'
 
 import Sidebar from '@/components/Sidebar'
-import FolderPicker from '@/components/FolderPicker'
+import NoData from '@/components/NoData'
 import { useData } from '@/contexts/DataContext'
 
 export default function CodexLayout({ children }: { children: React.ReactNode }) {
-  const { codex, connectCodex, fsSupported } = useData()
+  const { codex, mode } = useData()
 
-  if (!codex.handle || codex.error) {
-    return (
-      <FolderPicker
-        agent="codex"
-        onConnect={connectCodex}
-        loading={codex.loading}
-        error={codex.error}
-        fsSupported={fsSupported}
-      />
-    )
+  if (mode !== 'local' || !codex.handle || codex.error) {
+    return <NoData agent="codex" mode={mode} error={codex.error} />
   }
 
   return (
