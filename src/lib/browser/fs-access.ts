@@ -122,7 +122,7 @@ export async function listDirs(dir: Dir): Promise<string[]> {
 }
 
 /**
- * Convert an absolute path stored in SQLite (e.g. /Users/ravi/.codex/sessions/foo.jsonl)
+ * Convert an absolute path stored in SQLite (e.g. /Users/me/.codex/sessions/foo.jsonl)
  * to path segments relative to the root (e.g. ['sessions', 'foo.jsonl']).
  * Uses the root's name (e.g. '.codex') as the split marker.
  */

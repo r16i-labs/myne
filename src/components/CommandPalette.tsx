@@ -85,7 +85,7 @@ export default function CommandPalette({ open, onOpenChange, agent }: Props) {
           value={query}
           onValueChange={setQuery}
           placeholder="Search pages and sessions…"
-          className="w-full bg-transparent border-b border-line px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none"
+          className="w-full bg-transparent border-b border-line px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-hidden"
         />
         <Command.List className="max-h-80 overflow-y-auto p-2">
           <Command.Empty className="px-3 py-6 text-center text-sm text-ink-faint">

@@ -220,7 +220,7 @@ test('Claude, Codex and Cowork keep readable sessions when another folder denies
   const dir = await fixture(t)
   const warnings = t.mock.method(console, 'warn', () => {})
   require('node:child_process').execFileSync(process.execPath, [
-    require.resolve('typescript/bin/tsc'), '--noCheck', '--target', 'es2022', '--module', 'commonjs',
+    path.join(path.dirname(require.resolve('typescript/package.json')), 'bin/tsc'), '--ignoreConfig', '--noCheck', '--target', 'es2022', '--module', 'commonjs',
     '--esModuleInterop', '--outDir', dir, 'src/lib/browser/parse-claude.ts',
     'src/lib/browser/parse-codex.ts', 'src/lib/browser/parse-cowork.ts',
   ])
@@ -275,21 +275,26 @@ test('Claude, Codex and Cowork keep readable sessions when another folder denies
 
 test('Next dev rejects untrusted upgrades and sends no middleware CORS headers', { timeout: 30000 }, async t => {
   // A minimal Next app keeps dev output separate from the actual production build.
+  // Stop the server before fixture() removes the folder it keeps writing to (after hooks run in order).
+  let cli
+  t.after(async () => {
+    if (cli && cli.exitCode === null && cli.kill()) await once(cli, 'exit')
+  })
   const dir = await fixture(t)
   await fs.mkdir(path.join(dir, 'bin'))
   await fs.copyFile(path.join(__dirname, 'myne.js'), path.join(dir, 'bin/myne.js'))
   await fs.mkdir(path.join(dir, 'pages'))
   await fs.writeFile(path.join(dir, 'pages/index.js'), 'export default function Page() { return null }')
+  // HOME is this folder, so Turbopack won't infer a root above it; point it at the repo's node_modules.
+  await fs.writeFile(path.join(dir, 'next.config.js'),
+    `module.exports = { turbopack: { root: ${JSON.stringify(path.dirname(__dirname))} } }`)
   const probe = http.createServer().listen(0, '127.0.0.1')
   await once(probe, 'listening')
   const { port } = probe.address()
   await new Promise(resolve => probe.close(resolve))
-  const cli = require('node:child_process').spawn(process.execPath,
+  cli = require('node:child_process').spawn(process.execPath,
     ['bin/myne.js', '--dev', '--no-open', '--port', String(port)],
     { cwd: dir, env: { ...process.env, HOME: dir, NEXT_TELEMETRY_DISABLED: '1' } })
-  t.after(async () => {
-    if (cli.kill()) await once(cli, 'exit')
-  })
   await new Promise((resolve, reject) => {
     cli.stdout.on('data', chunk => { if (chunk.includes('Read-only.')) resolve() })
     cli.once('exit', code => reject(new Error('Next exited: ' + code)))
@@ -298,12 +303,13 @@ test('Next dev rejects untrusted upgrades and sends no middleware CORS headers',
   const res = await fetch(origin + '/__nextjs_original-stack-frame', {
     method: 'OPTIONS', headers: { origin, 'access-control-request-headers': 'content-type' },
   })
-  assert.equal(res.status, 200)
+  // Next 16's Turbopack dev server has no CORS handler here (404); webpack mode reflects Origin (200).
+  assert.ok([200, 404].includes(res.status), String(res.status))
   assert.equal([...res.headers.keys()].some(h => h.startsWith('access-control-')), false)
 
   function upgrade(host) {
     return new Promise((resolve, reject) => {
-      const req = http.get(origin + '/_next/webpack-hmr', { headers: {
+      const req = http.get(origin + '/_next/hmr', { headers: {
         host, origin, connection: 'Upgrade', upgrade: 'websocket',
         'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
       } }, res => { res.resume(); resolve(res.statusCode) })

@@ -33,7 +33,7 @@ function ToolBadge({ name }: { name: string }) {
   const color = toolColor(name)
   const meta = TOOL_META[name]
   return (
-    <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded border"
+    <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded-sm border"
       style={{ backgroundColor: `${color}1a`, color, borderColor: `${color}40` }}
       title={meta?.description}>
       {toolLabel(name)}
@@ -44,7 +44,7 @@ function ToolBadge({ name }: { name: string }) {
 function CategoryBadge({ name }: { name: string }) {
   const color = catColor(name)
   return (
-    <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded border"
+    <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded-sm border"
       style={{ backgroundColor: `${color}1a`, color, borderColor: `${color}40` }}>
       {catLabel(name)}
     </span>
@@ -67,7 +67,7 @@ function ToolBreakdownBar({ toolBreakdown, total }: { toolBreakdown: Array<{ too
           const color = toolColor(t.tool)
           return (
             <div key={t.tool} className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
               <span className="font-mono text-xs text-ink-dim">{toolLabel(t.tool)}</span>
               <span className="font-mono text-xs tabular-nums" style={{ color }}>{formatNumber(t.count)}</span>
               <span className="font-mono text-xs tabular-nums text-ink-faint">{pct.toFixed(1)}%</span>
@@ -95,7 +95,7 @@ function CategoryBreakdownBar({ categories, total }: { categories: ShellCommandC
           const pct = total > 0 ? (cat.count / total) * 100 : 0
           return (
             <div key={cat.name} className="flex items-center gap-1.5 text-xs text-ink-faint">
-              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: catColor(cat.name) }} />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: catColor(cat.name) }} />
               <span className="text-ink-dim">{catLabel(cat.name)}</span>
               <span className="font-mono tabular-nums text-ink-faint">{pct.toFixed(1)}%</span>
             </div>
@@ -111,7 +111,7 @@ function CategoryCard({ cat, total }: { cat: ShellCommandCategory; total: number
   const color = catColor(cat.name)
   return (
     <div className="card px-4 py-3 flex items-center gap-3">
-      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
       <div className="flex-1 min-w-0">
         <p className="microlabel">{catLabel(cat.name)}</p>
         <p className="font-mono text-lg tabular-nums mt-1 leading-none" style={{ color }}>{formatNumber(cat.count)}</p>
@@ -122,7 +122,7 @@ function CategoryCard({ cat, total }: { cat: ShellCommandCategory; total: number
           <span className="text-xs text-ink-faint font-mono tabular-nums">{pct.toFixed(1)}%</span>
         </div>
       </div>
-      <div className="text-right flex-shrink-0">
+      <div className="text-right shrink-0">
         <p className="font-mono text-lg text-ink-dim tabular-nums leading-none">{cat.commands}</p>
         <p className="text-xs text-ink-faint mt-1">cmds</p>
       </div>
@@ -168,9 +168,9 @@ function PatternsTable({ patterns, maxCount }: { patterns: ShellCommandPattern[]
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input type="text" placeholder="Filter commands…" value={search} onChange={e => setSearch(e.target.value)}
-              className="w-full pl-8 bg-card border border-line rounded px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong" />
+              className="w-full pl-8 bg-card border border-line rounded-sm px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-hidden focus:border-line-strong" />
           </div>
-          <div className="flex items-center ml-auto border border-line rounded overflow-hidden divide-x divide-line">
+          <div className="flex items-center ml-auto border border-line rounded-sm overflow-hidden divide-x divide-line">
             <SortBtn k="count" label="By calls" />
             <SortBtn k="sessionCount" label="By sessions" />
             <SortBtn k="baseCmd" label="A–Z" />
@@ -178,20 +178,20 @@ function PatternsTable({ patterns, maxCount }: { patterns: ShellCommandPattern[]
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="microlabel mr-1">Source:</span>
-          <button onClick={() => setFilterTool('all')} className={`px-2.5 py-0.5 rounded text-xs transition-colors ${filterTool === 'all' ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
+          <button onClick={() => setFilterTool('all')} className={`px-2.5 py-0.5 rounded-sm text-xs transition-colors ${filterTool === 'all' ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
           {tools.map(t => (
             <button key={t} onClick={() => setFilterTool(t)}
-              className={`px-2.5 py-0.5 rounded text-xs font-mono transition-colors ${filterTool === t ? '' : 'text-ink-faint hover:text-ink-dim'}`}
+              className={`px-2.5 py-0.5 rounded-sm text-xs font-mono transition-colors ${filterTool === t ? '' : 'text-ink-faint hover:text-ink-dim'}`}
               style={filterTool === t ? { backgroundColor: `${toolColor(t)}30`, color: toolColor(t) } : {}}>
               {toolLabel(t)}
             </button>
           ))}
           <span className="text-ink-faint mx-1">|</span>
           <span className="microlabel mr-1">Category:</span>
-          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-0.5 rounded text-xs transition-colors ${filterCat === 'all' ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
+          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-0.5 rounded-sm text-xs transition-colors ${filterCat === 'all' ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
           {categories.map(c => (
             <button key={c} onClick={() => setFilterCat(c)}
-              className={`px-2.5 py-0.5 rounded text-xs transition-colors ${filterCat === c ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>
+              className={`px-2.5 py-0.5 rounded-sm text-xs transition-colors ${filterCat === c ? 'bg-overlay text-ink' : 'text-ink-faint hover:text-ink-dim'}`}>
               {catLabel(c)}
             </button>
           ))}

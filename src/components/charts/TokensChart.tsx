@@ -39,7 +39,7 @@ const CustomTooltip = ({ active, payload, label }: {
   if (!active || !payload?.length) return null
   const total = payload.reduce((s, p) => s + (p.value || 0), 0)
   return (
-    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+    <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
       <p className="text-ink-faint mb-1">{label}</p>
       {payload.map(p => (
         <p key={p.name} style={{ color: p.color }}>
@@ -58,7 +58,7 @@ export default function TokensChart({ data, days = 60 }: TokensChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-72 bg-overlay/40 rounded animate-pulse" />
+    return <div className="h-72 bg-overlay/40 rounded-sm animate-pulse" />
   }
 
   const formatted = data.slice(-days).map(d => ({
@@ -88,7 +88,7 @@ export default function TokensChart({ data, days = 60 }: TokensChartProps) {
           tickFormatter={v => formatNumber(v)}
         />
         <Tooltip content={<CustomTooltip />} cursor={{ stroke: chart.axis, strokeOpacity: 0.3, strokeWidth: 1 }} />
-        <Legend wrapperStyle={{ fontSize: 11, color: chart.axis, fontFamily: 'var(--font-mono)', paddingTop: 8 }} />
+        <Legend itemSorter={null} wrapperStyle={{ fontSize: 11, color: chart.axis, fontFamily: 'var(--font-mono)', paddingTop: 8 }} />
         {SERIES.map(s => (
           <Area
             key={s.key}

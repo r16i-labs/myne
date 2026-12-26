@@ -23,7 +23,7 @@ const CustomTooltip = ({ active, payload }: {
 }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+    <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
       <span className="text-ink tabular-nums">{payload[0].value.toLocaleString()} calls</span>
     </div>
   )
@@ -34,7 +34,7 @@ export default function ToolsChart({ data }: ToolsChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-64 bg-overlay/40 rounded animate-pulse" />
+    return <div className="h-64 bg-overlay/40 rounded-sm animate-pulse" />
   }
 
   const topTools = data.slice(0, 10)

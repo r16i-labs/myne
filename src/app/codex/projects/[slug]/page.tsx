@@ -73,7 +73,7 @@ export default function CodexProjectDetailPage({ params }: Props) {
         <p className="text-xs text-ink-faint font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
           {allModels.map(m => (
-            <span key={m} className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+            <span key={m} className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
               {m}
             </span>
           ))}
@@ -132,7 +132,7 @@ export default function CodexProjectDetailPage({ params }: Props) {
                   </td>
                   <td className="py-3 px-4 text-ink-faint font-mono tabular-nums whitespace-nowrap text-xs">{relativeTime(session.createdAt)}</td>
                   <td className="py-3 px-4">
-                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">{session.model}</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">{session.model}</span>
                   </td>
                   <td className="py-3 px-4 text-ink-dim font-mono tabular-nums text-right">{formatNumber(session.tokensUsed)}</td>
                   <td className="py-3 px-4 text-ink-faint font-mono tabular-nums text-xs whitespace-nowrap text-right">{formatDurationMs(session.activeMs)}</td>

@@ -48,13 +48,13 @@ export default function ClaudeProjectsPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     {p.slug.startsWith('cowork:') && (
-                      <span className="flex-shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-cowork/10 text-cowork border-cowork/25">Cowork</span>
+                      <span className="shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-cowork/10 text-cowork border-cowork/25">Cowork</span>
                     )}
                     <p className="text-sm font-medium text-ink-dim group-hover:text-ink transition-colors truncate">{projectDisplayName(p.displayPath)}</p>
                   </div>
                   <p className="text-xs text-ink-faint font-mono mt-0.5 truncate" title={p.displayPath}>{p.displayPath}</p>
                 </div>
-                <span className="text-xs text-ink-faint font-mono flex-shrink-0">{formatRelativeTime(p.lastActive)}</span>
+                <span className="text-xs text-ink-faint font-mono shrink-0">{formatRelativeTime(p.lastActive)}</span>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div><p className="microlabel">Sessions</p><p className="mt-1.5 font-mono text-lg text-ink tabular-nums">{p.sessions}</p></div>
@@ -64,7 +64,7 @@ export default function ClaudeProjectsPage() {
               {p.models.size > 0 && (
                 <div className="mt-3 flex gap-1.5 flex-wrap">
                   {Array.from(p.models).map(m => (
-                    <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
+                    <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${modelBadgeClass(m)}`}>
                       {shortModelName(m)}
                     </span>
                   ))}

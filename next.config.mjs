@@ -1,19 +1,6 @@
 /** @type {import("next").NextConfig} */
 const config = {
-  // sql.js loads its WASM via fetch from /sql-wasm.wasm (public dir) — no webpack WASM needed.
-  // But we do need to tell webpack that 'fs', 'path', 'crypto' have no browser equivalents.
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        path: false,
-        crypto: false,
-        os: false,
-      }
-    }
-    return config
-  },
+  turbopack: {},
 
   async redirects() {
     return [

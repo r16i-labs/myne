@@ -1,6 +1,24 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.mjs';
+
+/* Tailwind 3 defaults that Tailwind 4 changed. Kept so the look doesn't shift. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* ────────────────────────────────────────────────────────────────────────────
    Design tokens — the single source of truth for the app's look.
@@ -35,26 +53,30 @@
   --radius-card: 3px;
 }
 
-body {
-  background-color: rgb(var(--canvas));
-  color: rgb(var(--ink));
-  letter-spacing: -0.01em;
-  text-rendering: optimizeLegibility;
-}
+/* Base element styles sit in the base layer so utilities still override them,
+   as they did in Tailwind 3 (unlayered CSS beats every layer in Tailwind 4). */
+@layer base {
+  body {
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--ink));
+    letter-spacing: -0.01em;
+    text-rendering: optimizeLegibility;
+  }
 
-::selection {
-  background: rgb(var(--codex) / 0.3);
-  color: rgb(var(--ink));
-}
+  ::selection {
+    background: rgb(var(--codex) / 0.3);
+    color: rgb(var(--ink));
+  }
 
-a,
-button {
-  -webkit-tap-highlight-color: transparent;
-}
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-:focus-visible {
-  outline: 1px solid rgb(var(--info));
-  outline-offset: 3px;
+  :focus-visible {
+    outline: 1px solid rgb(var(--info));
+    outline-offset: 3px;
+  }
 }
 
 @layer components {
@@ -316,7 +338,7 @@ button {
   @apply px-2 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint;
 }
 [cmdk-item] {
-  @apply flex items-center gap-2 px-2 py-2 rounded text-sm text-ink-dim cursor-pointer;
+  @apply flex items-center gap-2 px-2 py-2 rounded-sm text-sm text-ink-dim cursor-pointer;
 }
 [cmdk-item][data-selected='true'] {
   @apply bg-overlay text-ink;

@@ -11,7 +11,7 @@ precise, optimized for scanning.
 | What | Where |
 |---|---|
 | Color tokens, radius, base styles | `src/app/globals.css` (`:root` block) |
-| Tailwind semantic names → tokens | `tailwind.config.ts` |
+| Tailwind semantic names → tokens | `tailwind.config.mjs` |
 | Fonts | `src/app/layout.tsx` (next/font) |
 | Chart palette (Recharts) | `src/lib/theme.ts` |
 

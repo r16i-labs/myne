@@ -8,7 +8,7 @@ import type { SessionOrigin } from '@/lib/types'
 export function OriginBadge({ origin }: { origin: SessionOrigin }) {
   if (origin === 'interactive') return null
   return (
-    <span className="flex-shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-info/10 text-info border-info/25">
+    <span className="shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-info/10 text-info border-info/25">
       {origin === 'scheduled' ? 'Scheduled' : origin === 'headless' ? 'Headless' : 'Subagent'}
     </span>
   )

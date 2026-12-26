@@ -18,7 +18,7 @@ function ToolCallBlock({ block }: { block: ContentBlock }) {
   const isLong = input.length > 200
 
   return (
-    <div className="print-block print-tool mt-2 bg-overlay border border-line rounded overflow-hidden font-mono text-xs">
+    <div className="print-block print-tool mt-2 bg-overlay border border-line rounded-sm overflow-hidden font-mono text-xs">
       <div
         className="flex items-center gap-2 px-3 py-2 cursor-pointer select-none"
         onClick={() => isLong && setExpanded(!expanded)}
@@ -58,7 +58,7 @@ function ThinkingBlock({ block }: { block: ContentBlock }) {
         <span className="italic">thinking...</span>
       </button>
       {expanded && (
-        <div className="mt-1 px-3 py-2 bg-overlay border border-line rounded text-ink-faint italic">
+        <div className="mt-1 px-3 py-2 bg-overlay border border-line rounded-sm text-ink-faint italic">
           {block.thinking}
         </div>
       )}
@@ -86,14 +86,14 @@ function ToolResultBlock({ block }: { block: ContentBlock }) {
   const isLong = text.length > 300
 
   return (
-    <div className={`print-block mt-2 rounded border overflow-hidden font-mono text-xs bg-overlay ${
+    <div className={`print-block mt-2 rounded-sm border overflow-hidden font-mono text-xs bg-overlay ${
       isError ? 'print-tool-error border-danger/25' : 'print-tool-result border-line'
     }`}>
       <div
         className="flex items-center gap-2 px-3 py-1.5 cursor-pointer select-none"
         onClick={() => !isEmpty && setExpanded(!expanded)}
       >
-        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isError ? 'bg-danger' : 'bg-ok'}`} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isError ? 'bg-danger' : 'bg-ok'}`} />
         <span className={isError ? 'text-danger' : 'text-ok'}>
           {isError ? 'error' : 'result'}
         </span>
@@ -138,7 +138,7 @@ function parseCommand(text: string): { name: string; args: string } | null {
 
 function CommandChip({ name, args }: { name: string; args: string }) {
   return (
-    <div className="print-cmd inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 max-w-full px-2.5 py-1.5 rounded bg-claude/10 border border-claude/25 text-sm">
+    <div className="print-cmd inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 max-w-full px-2.5 py-1.5 rounded-sm bg-claude/10 border border-claude/25 text-sm">
       <span className="font-mono text-claude">{name}</span>
       {args && <span className="text-ink-dim break-words min-w-0">{args}</span>}
     </div>

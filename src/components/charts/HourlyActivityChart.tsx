@@ -57,7 +57,7 @@ export default function HourlyActivityChart({ data, accentColor = chart.claude }
             if (!active || !payload?.length) return null
             const d = payload[0].payload as { label: string; count: number }
             return (
-              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+              <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                 <p className="text-ink-faint mb-0.5">{d.label}</p>
                 <p className="text-ink tabular-nums">{d.count} sessions</p>
               </div>

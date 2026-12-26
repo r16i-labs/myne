@@ -32,7 +32,7 @@ function TokensChart({ data }: { data: Array<{ date: string; sessions: number; t
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null
             return (
-              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+              <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                 <p className="text-ink-faint mb-1">{label}</p>
                 <p className="text-ink tabular-nums">{formatNumber(payload[0].value as number)} tokens</p>
               </div>
@@ -57,7 +57,7 @@ function ModelChart({ data }: { data: Array<{ model: string; count: number }> })
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             return (
-              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+              <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                 <p className="text-ink tabular-nums">{payload[0].value} sessions</p>
               </div>
             )
@@ -115,7 +115,7 @@ export default function CodexAnalyticsPage() {
                       if (!active || !payload?.length) return null
                       const d = payload[0].payload as { name: string; count: number; isMcp: boolean }
                       return (
-                        <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+                        <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                           <p className="text-ink">{d.name}</p>
                           <p className="text-ink-dim tabular-nums">{d.count.toLocaleString()} calls</p>
                           <p style={{ color: d.isMcp ? MCP_COLOR : NATIVE_COLOR }} className="mt-0.5">
@@ -212,8 +212,8 @@ export default function CodexAnalyticsPage() {
               const color = tool.isMcp ? MCP_COLOR : NATIVE_COLOR
               return (
                 <div key={tool.name} className="flex items-center gap-4 px-5 py-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-                  <span className="text-xs font-mono text-ink-dim w-44 flex-shrink-0">{tool.name}</span>
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                  <span className="text-xs font-mono text-ink-dim w-44 shrink-0">{tool.name}</span>
                   <div className="flex-1 bg-overlay h-1.5">
                     <div className="h-1.5" style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.7 }} />
                   </div>

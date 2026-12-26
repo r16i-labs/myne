@@ -22,15 +22,15 @@ function catLabel(name: string) { return CATEGORY_META[name]?.label ?? name }
 function CategoryBadge({ name }: { name: string }) {
   const color = catColor(name)
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line">
-      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-dim border-line">
+      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
       {catLabel(name)}
     </span>
   )
 }
 
 function ToolBadge({ name }: { name: string }) {
-  return <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded border bg-claude/10 text-claude border-claude/25">{name}</span>
+  return <span className="inline-flex items-center font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-claude/10 text-claude border-claude/25">{name}</span>
 }
 
 function CategoryCard({ cat, total }: { cat: ShellCommandCategory; total: number }) {
@@ -46,7 +46,7 @@ function CategoryCard({ cat, total }: { cat: ShellCommandCategory; total: number
           <span className="text-xs text-ink-faint font-mono tabular-nums">{pct.toFixed(1)}%</span>
         </div>
       </div>
-      <div className="text-right flex-shrink-0">
+      <div className="text-right shrink-0">
         <p className="font-mono text-lg text-ink-dim tabular-nums">{cat.commands}</p>
         <p className="text-xs text-ink-faint">cmds</p>
       </div>
@@ -76,13 +76,13 @@ function PatternsTable({ patterns, maxCount }: { patterns: ShellCommandPattern[]
       <div className="flex items-center gap-3 px-4 py-3 border-b border-line flex-wrap">
         <div className="relative flex-1 min-w-48 max-w-xs">
           <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          <input type="text" placeholder="Filter commands…" value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-1.5 bg-card border border-line rounded text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong" />
+          <input type="text" placeholder="Filter commands…" value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-8 pr-3 py-1.5 bg-card border border-line rounded-sm text-xs text-ink placeholder:text-ink-faint focus:outline-hidden focus:border-line-strong" />
         </div>
         <div className="flex gap-1 flex-wrap">
-          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-1 rounded font-mono text-[11px] transition-colors ${filterCat === 'all' ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
-          {categories.map(c => <button key={c} onClick={() => setFilterCat(c)} className={`px-2.5 py-1 rounded font-mono text-[11px] transition-colors ${filterCat === c ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>{catLabel(c)}</button>)}
+          <button onClick={() => setFilterCat('all')} className={`px-2.5 py-1 rounded-sm font-mono text-[11px] transition-colors ${filterCat === 'all' ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>All</button>
+          {categories.map(c => <button key={c} onClick={() => setFilterCat(c)} className={`px-2.5 py-1 rounded-sm font-mono text-[11px] transition-colors ${filterCat === c ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim'}`}>{catLabel(c)}</button>)}
         </div>
-        <div className="flex ml-auto border border-line rounded overflow-hidden">
+        <div className="flex ml-auto border border-line rounded-sm overflow-hidden">
           {(['count', 'sessionCount', 'baseCmd'] as SortKey[]).map((k, i) => (
             <button key={k} onClick={() => setSort(k)} className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${i > 0 ? 'border-l border-line' : ''} ${sort === k ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim hover:bg-overlay/50'}`}>
               {k === 'count' ? 'By calls' : k === 'sessionCount' ? 'By sessions' : 'A–Z'}
@@ -174,7 +174,7 @@ export default function ClaudeCommandsPage() {
             </div>
             <div className="p-5">
               <div className="flex h-2 overflow-hidden gap-px">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; if (pct < 0.5) return null; return <div key={cat.name} style={{ width: `${pct}%`, backgroundColor: catColor(cat.name), opacity: 0.8 }} title={`${catLabel(cat.name)}: ${cat.count.toLocaleString()} calls`} /> })}</div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; return <div key={cat.name} className="flex items-center gap-1.5 text-xs"><span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: catColor(cat.name) }} /><span className="text-ink-dim">{catLabel(cat.name)}</span><span className="font-mono tabular-nums text-ink-faint">{pct.toFixed(1)}%</span></div> })}</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">{data.categories.map(cat => { const pct = data.totalCommands > 0 ? (cat.count / data.totalCommands) * 100 : 0; return <div key={cat.name} className="flex items-center gap-1.5 text-xs"><span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: catColor(cat.name) }} /><span className="text-ink-dim">{catLabel(cat.name)}</span><span className="font-mono tabular-nums text-ink-faint">{pct.toFixed(1)}%</span></div> })}</div>
             </div>
           </div>
           <div className="grid grid-cols-4 gap-3 mb-6">{data.categories.map(cat => <CategoryCard key={cat.name} cat={cat} total={data.totalCommands} />)}</div>

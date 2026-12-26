@@ -6,7 +6,7 @@ Myne shows how you use Claude Code, Cowork and Codex CLI. Explore sessions, toke
 
 ## Getting started
 
-Use Node.js 18.18 or newer, any modern browser and local sessions from Claude Code or Codex CLI.
+Use Node.js 20.9 or newer, any modern browser and local sessions from Claude Code or Codex CLI.
 
 ```bash
 npx myne
@@ -57,7 +57,7 @@ npm start            # Local server with the production build
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 15 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Data access | Read-only localhost server + fetch |
 | SQLite (Codex) | [sql.js](https://github.com/sql-js/sql.js) — SQLite compiled to WASM |
 | Transcript summary cache | IndexedDB |

@@ -89,7 +89,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
         </Link>
 
         {/* Agent switcher */}
-        <div className="grid grid-cols-2 border border-line rounded overflow-hidden">
+        <div className="grid grid-cols-2 border border-line rounded-sm overflow-hidden">
           <Link
             href="/claude"
             className={`text-center py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${
@@ -150,7 +150,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             {(claudeSources.length > 1 || cowork.handle) && (
               <button
                 onClick={() => setClaudeFilter('all')}
-                className={`w-full text-left px-2 py-1 rounded text-xs font-mono transition-colors ${
+                className={`w-full text-left px-2 py-1 rounded-sm text-xs font-mono transition-colors ${
                   claudeFilter === 'all' ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim hover:bg-overlay/50'
                 }`}
               >
@@ -161,7 +161,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
               <div key={src.id} className="group flex items-center gap-1">
                 <button
                   onClick={() => setClaudeFilter(src.id)}
-                  className={`flex-1 min-w-0 text-left px-2 py-1 rounded text-xs font-mono truncate transition-colors ${
+                  className={`flex-1 min-w-0 text-left px-2 py-1 rounded-sm text-xs font-mono truncate transition-colors ${
                     claudeFilter === src.id ? 'bg-overlay text-claude' : 'text-ink-dim hover:text-ink hover:bg-overlay/50'
                   }`}
                 >
@@ -188,7 +188,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             <span className="truncate">
               Automations<span className="text-ink-faint"> · {automationCounts[agent]}</span>
             </span>
-            <span className={`flex-shrink-0 w-3 h-3 rounded-sm border flex items-center justify-center ${
+            <span className={`shrink-0 w-3 h-3 rounded-xs border flex items-center justify-center ${
               includeAutomations ? (agent === 'claude' ? 'border-claude' : 'border-codex') : 'border-line-strong'
             }`}>
               {includeAutomations && <span className={`w-1.5 h-1.5 ${agent === 'claude' ? 'bg-claude' : 'bg-codex'}`} />}
@@ -209,7 +209,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
       {/* Footer — refresh + last updated */}
       <div className="mobile-sidebar-extra px-4 py-3 border-t border-line">
         <div className="system-state mb-3">
-          <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
+          <span className="live-pulse w-1.5 h-1.5 shrink-0" />
           Local source online
         </div>
         <div className="flex items-center justify-between gap-2">
@@ -223,7 +223,7 @@ export default function Sidebar({ basePath, agent }: SidebarProps) {
             onClick={refresh}
             disabled={state.loading}
             title="Refresh data"
-            className="flex-shrink-0 p-1.5 rounded border border-line text-ink-faint hover:text-ink hover:border-line-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="shrink-0 p-1.5 rounded-sm border border-line text-ink-faint hover:text-ink hover:border-line-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <svg
               className={`w-3.5 h-3.5 ${state.loading ? 'animate-spin' : ''}`}

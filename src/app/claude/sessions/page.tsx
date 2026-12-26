@@ -25,7 +25,7 @@ function FilterSelect({ allLabel, options, value, onChange }: {
           onChange(e.target.value)
           e.target.blur() // hand the keyboard back to the list (j/k)
         }}
-        className={`appearance-none max-w-56 truncate bg-card border rounded pl-3 pr-8 py-1.5 text-sm cursor-pointer hover:border-line-strong focus:outline-none focus:border-line-strong transition-colors ${
+        className={`appearance-none max-w-56 truncate bg-card border rounded-sm pl-3 pr-8 py-1.5 text-sm cursor-pointer hover:border-line-strong focus:outline-hidden focus:border-line-strong transition-colors ${
           value ? 'border-claude/40 text-claude' : 'border-line text-ink-dim'
         }`}
       >
@@ -120,8 +120,8 @@ export default function ClaudeSessionsPage() {
         onSubmit={e => { e.preventDefault(); scanConversations() }}
         className="mb-6 flex items-center gap-3 flex-wrap"
       >
-        <div className="flex-1 min-w-72 flex items-center gap-2 pl-3 pr-1.5 bg-card border border-line rounded focus-within:border-line-strong transition-colors">
-          <svg className="flex-shrink-0 w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex-1 min-w-72 flex items-center gap-2 pl-3 pr-1.5 bg-card border border-line rounded-sm focus-within:border-line-strong transition-colors">
+          <svg className="shrink-0 w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
@@ -130,24 +130,24 @@ export default function ClaudeSessionsPage() {
             placeholder="Search sessions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-hidden"
           />
           {search.trim() && (!scan || scan.done === scan.total) && (
             <button
               type="submit"
-              className="flex-shrink-0 px-2 py-0.5 rounded border border-line bg-overlay text-xs text-ink-dim hover:text-ink hover:border-line-strong transition-colors whitespace-nowrap"
+              className="shrink-0 px-2 py-0.5 rounded-sm border border-line bg-overlay text-xs text-ink-dim hover:text-ink hover:border-line-strong transition-colors whitespace-nowrap"
             >
               Search inside conversations <span className="font-mono text-ink-faint">↵</span>
             </button>
           )}
           {search && (
-            <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="flex-shrink-0 px-1.5 text-ink-faint hover:text-ink transition-colors">✕</button>
+            <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="shrink-0 px-1.5 text-ink-faint hover:text-ink transition-colors">✕</button>
           )}
         </div>
         <FilterSelect allLabel="All projects" options={projects} value={project} onChange={setProject} />
         {apps.length > 1 && <FilterSelect allLabel="All apps" options={apps} value={app} onChange={setApp} />}
         {hasCowork && (
-          <div className="flex border border-line rounded overflow-hidden">
+          <div className="flex border border-line rounded-sm overflow-hidden">
             {(['all', 'code', 'cowork'] as const).map((f, i) => (
               <button
                 key={f}

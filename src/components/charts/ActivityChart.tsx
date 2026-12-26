@@ -29,7 +29,7 @@ const CustomTooltip = ({ active, payload, label }: {
 }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+    <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
       <p className="text-ink-faint mb-1">{label}</p>
       {payload.map(p => (
         <p key={p.name} style={{ color: p.color }}>
@@ -45,7 +45,7 @@ export default function ActivityChart({ data }: ActivityChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-64 bg-overlay/40 rounded animate-pulse" />
+    return <div className="h-64 bg-overlay/40 rounded-sm animate-pulse" />
   }
 
   // Show last 30 days, format dates
@@ -83,7 +83,7 @@ export default function ActivityChart({ data }: ActivityChartProps) {
           tickFormatter={v => formatNumber(v)}
         />
         <Tooltip content={<CustomTooltip />} cursor={{ fill: chart.grid, fillOpacity: 0.35 }} />
-        <Legend
+        <Legend itemSorter={null}
           wrapperStyle={{ fontSize: 11, color: chart.axis, fontFamily: 'var(--font-mono)', paddingTop: 8 }}
         />
         <Bar

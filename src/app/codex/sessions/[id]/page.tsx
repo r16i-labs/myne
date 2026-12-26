@@ -90,18 +90,18 @@ export default function CodexSessionDetailPage({ params }: Props) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             {meta.source && (
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line">
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-faint border-line">
                 {sourceLabel(meta.source)}
               </span>
             )}
             {meta.cliVersion && (
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-faint border-line tabular-nums">
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-faint border-line tabular-nums">
                 v{meta.cliVersion}
               </span>
             )}
-            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
               {meta.model}
               {meta.reasoningEffort && (
                 <span className="text-codex/70 ml-1">· {meta.reasoningEffort}</span>
@@ -135,7 +135,7 @@ export default function CodexSessionDetailPage({ params }: Props) {
             .map(([name, count]) => (
               <span
                 key={name}
-                className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-dim border-line"
               >
                 {name}{' '}
                 <span className="text-codex tabular-nums">{count}</span>

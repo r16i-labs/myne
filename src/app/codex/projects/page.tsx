@@ -71,7 +71,7 @@ export default function CodexProjectsPage() {
                   {p.cwd.replace(/^\/Users\/[^/]+/, '~')}
                 </p>
               </div>
-              <span className="text-xs text-ink-faint font-mono tabular-nums flex-shrink-0">
+              <span className="text-xs text-ink-faint font-mono tabular-nums shrink-0">
                 {relativeTime(p.lastActive)}
               </span>
             </div>
@@ -90,7 +90,7 @@ export default function CodexProjectsPage() {
             {p.models.size > 0 && (
               <div className="mt-3 flex gap-1.5 flex-wrap">
                 {Array.from(p.models).map(m => (
-                  <span key={m} className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+                  <span key={m} className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
                     {m || 'gpt-4o'}
                   </span>
                 ))}

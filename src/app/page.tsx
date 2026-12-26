@@ -82,14 +82,14 @@ function CommandBlock() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 bg-raised border border-line-strong rounded pl-5 pr-2 py-2">
+      <div className="flex items-center justify-between gap-4 bg-raised border border-line-strong rounded-sm pl-5 pr-2 py-2">
         <code className="font-mono text-lg text-ink">
           <span className="text-ink-faint select-none">$ </span>npx myne
         </code>
         <button
           type="button"
           onClick={copy}
-          className={`font-mono text-xs px-3 py-1.5 rounded border transition-colors duration-150 ${
+          className={`font-mono text-xs px-3 py-1.5 rounded-sm border transition-colors duration-150 ${
             copied
               ? 'border-ok/40 bg-ok/10 text-ok'
               : 'border-claude/40 text-claude hover:border-claude/70 bg-overlay'
@@ -99,7 +99,7 @@ function CommandBlock() {
         </button>
       </div>
       <p className="mt-3 text-sm text-ink-dim">
-        Run it in any terminal. Needs Node 18.18 or newer.
+        Run it in any terminal. Needs Node 20.9 or newer.
       </p>
     </div>
   )
@@ -157,11 +157,11 @@ export default function LandingPage() {
         <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-14 gap-y-14 pb-20">
           <div>
             <p className="microlabel mb-5">Personal agent intelligence / Local monitor</p>
-            <h1 className="font-display text-[2.6rem] sm:text-6xl lg:text-[3.4rem] font-semibold text-ink leading-[1.02] tracking-[-0.055em] [text-wrap:balance] mb-6">
+            <h1 className="font-display text-[2.6rem] sm:text-6xl lg:text-[3.4rem] font-semibold text-ink leading-[1.02] sm:leading-none tracking-[-0.055em] [text-wrap:balance] mb-6">
               Know how you <span className="text-claude">actually</span> work with AI.
             </h1>
             {mode !== 'checking' && (
-              <p className="text-base sm:text-lg text-ink-dim leading-relaxed mb-8 lg:max-w-md">
+              <p className="text-base sm:text-lg text-ink-dim leading-relaxed sm:leading-7 mb-8 lg:max-w-md">
                 {local
                   ? 'Myne is running on this computer. Pick an agent to open its dashboard.'
                   : <>Myne starts on your computer, finds <code className="font-mono text-base">~/.claude</code>, <code className="font-mono text-base">~/.claude-*</code> and <code className="font-mono text-base">~/.codex</code> automatically, and opens your Claude Code and Codex dashboard in the browser.</>}

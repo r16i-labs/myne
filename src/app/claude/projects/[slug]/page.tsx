@@ -66,7 +66,7 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
         <p className="text-xs text-ink-faint font-mono mt-1">{projectPath}</p>
         <div className="flex gap-1.5 mt-3">
           {allModels.map(m => (
-            <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
+            <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${modelBadgeClass(m)}`}>
               {shortModelName(m)}
             </span>
           ))}
@@ -94,7 +94,7 @@ export default function ClaudeProjectDetailPage({ params }: Props) {
           </div>
           <div className="p-5 flex flex-wrap gap-2">
             {topTools.map(([name, count]) => (
-              <div key={name} className="flex items-center gap-2 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line">
+              <div key={name} className="flex items-center gap-2 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-dim border-line">
                 <span>{name}</span>
                 <span className="text-ink-faint tabular-nums">{count}</span>
               </div>

@@ -44,7 +44,7 @@ function Keys({ keys }: { keys: string[] }) {
       {keys.map((k, i) => (
         <kbd
           key={i}
-          className="min-w-5 text-center font-mono text-[11px] px-1.5 py-0.5 rounded border border-line bg-overlay text-ink-dim"
+          className="min-w-5 text-center font-mono text-[11px] px-1.5 py-0.5 rounded-sm border border-line bg-overlay text-ink-dim"
         >
           {k}
         </kbd>

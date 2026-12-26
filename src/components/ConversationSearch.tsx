@@ -62,7 +62,7 @@ export default function ConversationSearch({ sessions, search, basePath, agent }
   const runToken = useRef(0)
 
   // Full literal class names so Tailwind's JIT scanner keeps them.
-  const markClass = agent === 'claude' ? 'bg-claude/20 text-ink rounded-sm px-0.5' : 'bg-codex/20 text-ink rounded-sm px-0.5'
+  const markClass = agent === 'claude' ? 'bg-claude/20 text-ink rounded-xs px-0.5' : 'bg-codex/20 text-ink rounded-xs px-0.5'
   const aiLabelClass = agent === 'claude' ? 'text-claude' : 'text-codex'
 
   const runSearch = useCallback(async () => {
@@ -118,7 +118,7 @@ export default function ConversationSearch({ sessions, search, basePath, agent }
             placeholder="Search what you discussed in these sessions…"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            className="w-full pl-9 pr-8 bg-card border border-line rounded px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong"
+            className="w-full pl-9 pr-8 bg-card border border-line rounded-sm px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-hidden focus:border-line-strong"
           />
           {(query || results) && (
             <button type="button" onClick={reset} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink transition-colors">✕</button>
@@ -127,7 +127,7 @@ export default function ConversationSearch({ sessions, search, basePath, agent }
         <button
           type="submit"
           disabled={!query.trim() || searching}
-          className="px-3 py-1.5 rounded border border-line text-sm text-ink-dim hover:text-ink hover:border-line-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+          className="px-3 py-1.5 rounded-sm border border-line text-sm text-ink-dim hover:text-ink hover:border-line-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
         >
           {searching ? 'Searching…' : 'Search'}
         </button>

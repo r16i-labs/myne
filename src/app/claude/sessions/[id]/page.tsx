@@ -78,7 +78,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
         <button
           onClick={() => setPrinting(true)}
           disabled={printing}
-          className="inline-flex items-center gap-1.5 text-sm border border-line-strong bg-overlay hover:border-ink-faint px-3 py-1.5 rounded text-ink-dim disabled:opacity-50 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm border border-line-strong bg-overlay hover:border-ink-faint px-3 py-1.5 rounded-sm text-ink-dim disabled:opacity-50 transition-colors"
         >
           <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
           {printing ? 'Preparing…' : 'Save as PDF'}
@@ -99,14 +99,14 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
               <span>{meta.id.slice(0, 8)}…</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             {meta.entrypoint && (
-              <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${appBadgeClass(meta.entrypoint)}`}>
+              <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${appBadgeClass(meta.entrypoint)}`}>
                 {meta.entrypoint === 'claude-desktop' ? 'Desktop' : meta.entrypoint}
               </span>
             )}
             {(meta.models.length > 0 ? meta.models : [meta.primaryModel]).map(m => (
-              <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
+              <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${modelBadgeClass(m)}`}>
                 {shortModelName(m)}
               </span>
             ))}
@@ -133,7 +133,7 @@ export default function ClaudeSessionDetailPage({ params }: Props) {
       {Object.keys(meta.toolCalls).length > 0 && (
         <div className="mb-6 flex flex-wrap gap-2 items-center">
           {Object.entries(meta.toolCalls).sort((a, b) => b[1] - a[1]).map(([name, count]) => (
-            <span key={name} className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-overlay text-ink-dim border-line">
+            <span key={name} className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-overlay text-ink-dim border-line">
               {name} <span className="text-ink-faint tabular-nums">{count}</span>
             </span>
           ))}

@@ -100,7 +100,7 @@ export default function CodexDashboardPage() {
         <div className="xl:col-span-2 card">
           {/* Header with Recent / Active toggle */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-            <div className="flex items-center border border-line rounded overflow-hidden">
+            <div className="flex items-center border border-line rounded-sm overflow-hidden">
               <button
                 onClick={() => setTab('recent')}
                 className={`px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${
@@ -148,9 +148,9 @@ export default function CodexDashboardPage() {
                       {projectShortName(session.cwd)} · {relativeTime(session.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <OriginBadge origin={session.origin} />
-                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
                       {session.model}
                     </span>
                     <span className="text-xs text-ink-faint font-mono tabular-nums">
@@ -174,7 +174,7 @@ export default function CodexDashboardPage() {
                 activeSessions.map(s => (
                   <Link key={s.id} href={`/codex/sessions/${s.id}`}
                     className="flex items-center gap-3 px-5 py-3 hover:bg-overlay/60 transition-colors group">
-                    <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
+                    <span className="live-pulse w-1.5 h-1.5 shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">
                         {s.firstUserMessage || <span className="text-ink-faint italic">empty session</span>}
@@ -183,8 +183,8 @@ export default function CodexDashboardPage() {
                         {projectShortName(s.cwd)} · updated {relativeTime(s.updatedAt)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
                         {s.model}
                       </span>
                       <span className="text-xs text-ink-faint font-mono tabular-nums">
@@ -212,7 +212,7 @@ export default function CodexDashboardPage() {
                   <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">{p.projectName}</p>
                   <p className="text-xs text-ink-faint font-mono tabular-nums mt-0.5">{formatNumber(p.totalTokens)} tokens</p>
                 </div>
-                <span className="ml-3 text-xs text-ink-faint font-mono tabular-nums flex-shrink-0">
+                <span className="ml-3 text-xs text-ink-faint font-mono tabular-nums shrink-0">
                   {p.sessions} session{p.sessions !== 1 ? 's' : ''}
                 </span>
               </Link>

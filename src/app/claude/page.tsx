@@ -106,7 +106,7 @@ export default function ClaudeDashboardPage() {
         <div className="xl:col-span-2 card">
           {/* Header with Recent / Active toggle */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-            <div className="flex items-center border border-line rounded overflow-hidden">
+            <div className="flex items-center border border-line rounded-sm overflow-hidden">
               <button
                 onClick={() => setTab('recent')}
                 className={`px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${
@@ -151,9 +151,9 @@ export default function ClaudeDashboardPage() {
                       {projectDisplayName(session.projectPath)} · {formatRelativeTime(session.startTime)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 flex-shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <OriginBadge origin={session.origin} />
-                    <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(session.primaryModel)}`}>
+                    <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${modelBadgeClass(session.primaryModel)}`}>
                       {shortModelName(session.primaryModel)}
                     </span>
                     <span className="text-xs text-ink-faint font-mono tabular-nums w-16 text-right">{formatDuration(session.activeMs)}</span>
@@ -183,7 +183,7 @@ export default function ClaudeDashboardPage() {
                     : runningFor(s.startedAt)
                   return (
                     <div key={s.pid} className="flex items-center gap-3 px-5 py-3 hover:bg-overlay/60 transition-colors group">
-                      <span className="live-pulse w-1.5 h-1.5 flex-shrink-0" />
+                      <span className="live-pulse w-1.5 h-1.5 shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">
                           {meta?.firstUserMessage || projectName}
@@ -192,8 +192,8 @@ export default function ClaudeDashboardPage() {
                           {s.cwd}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2.5 flex-shrink-0">
-                        <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${appBadgeClass(s.entrypoint)}`}>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${appBadgeClass(s.entrypoint)}`}>
                           {entrypointLabel(s.entrypoint)}
                         </span>
                         <span className="text-xs text-ok font-mono tabular-nums w-14 text-right">
@@ -231,7 +231,7 @@ export default function ClaudeDashboardPage() {
                   <p className="text-sm text-ink-dim group-hover:text-ink truncate transition-colors">{projectDisplayName(p.displayPath)}</p>
                   <p className="text-xs text-ink-faint font-mono tabular-nums mt-0.5">{formatNumber(p.inputTokens + p.outputTokens)} tokens</p>
                 </div>
-                <span className="ml-3 text-xs text-ink-faint font-mono tabular-nums flex-shrink-0">{p.sessions} session{p.sessions !== 1 ? 's' : ''}</span>
+                <span className="ml-3 text-xs text-ink-faint font-mono tabular-nums shrink-0">{p.sessions} session{p.sessions !== 1 ? 's' : ''}</span>
               </Link>
             ))}
           </div>

@@ -44,7 +44,7 @@ function McpServerCard({ server, colorIdx }: { server: McpServerStats; colorIdx:
           <p className="text-sm font-medium text-ink">{server.displayName}</p>
           <p className="text-xs text-ink-faint font-mono">{server.server}</p>
         </div>
-        <div className="text-right flex-shrink-0">
+        <div className="text-right shrink-0">
           <p className="font-mono text-lg text-ink tabular-nums">{formatNumber(server.totalCalls)}</p>
           <p className="microlabel">total calls</p>
         </div>
@@ -75,7 +75,7 @@ function TopToolsChart({ data }: { data: Array<{ name: string; count: number; is
         <Tooltip cursor={{ fill: 'rgba(234,228,216,0.04)' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null
           const d = payload[0].payload as { name: string; count: number; isMcp: boolean }
-          return <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs"><p className="text-ink font-mono">{d.name}</p><p className="text-ink-dim font-mono tabular-nums">{d.count.toLocaleString()} calls</p><p className="text-ink-faint">{d.isMcp ? 'MCP tool' : 'Native tool'}</p></div>
+          return <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs"><p className="text-ink font-mono">{d.name}</p><p className="text-ink-dim font-mono tabular-nums">{d.count.toLocaleString()} calls</p><p className="text-ink-faint">{d.isMcp ? 'MCP tool' : 'Native tool'}</p></div>
         }} />
         <Bar dataKey="count" radius={[0, 0, 0, 0]} maxBarSize={32}>
           {data.map(entry => <Cell key={entry.name} fill={entry.isMcp ? MCP_COLOR : chart.claude} fillOpacity={0.85} />)}
@@ -134,7 +134,7 @@ export default function ClaudeToolsPage() {
         </div>
       </div>
 
-      <div className="flex border border-line rounded overflow-hidden mb-4 w-fit">
+      <div className="flex border border-line rounded-sm overflow-hidden mb-4 w-fit">
         {(['native', 'mcp'] as const).map((tab, i) => (
           <button key={tab} onClick={() => setActiveTab(tab)} className={`px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors ${i > 0 ? 'border-l border-line' : ''} ${activeTab === tab ? 'bg-overlay text-claude' : 'text-ink-faint hover:text-ink-dim hover:bg-overlay/50'}`}>
             {tab === 'native' ? `Native tools (${data.uniqueNativeTools})` : `MCP servers (${data.uniqueMcpServers})`}

@@ -71,7 +71,7 @@ export default function CodexSessionsPage() {
             placeholder="Search sessions..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 bg-card border border-line rounded px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-line-strong"
+            className="w-full pl-9 pr-4 bg-card border border-line rounded-sm px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:outline-hidden focus:border-line-strong"
           />
           {search && (
             <button onClick={() => setSearch('')}
@@ -133,7 +133,7 @@ export default function CodexSessionsPage() {
                       {relativeTime(session.createdAt)}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border bg-codex/10 text-codex border-codex/25">
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-codex/10 text-codex border-codex/25">
                         {session.model}
                       </span>
                     </td>

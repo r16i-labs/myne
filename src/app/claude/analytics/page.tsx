@@ -66,7 +66,7 @@ export default function ClaudeAnalyticsPage() {
         </div>
         <div className="p-5 flex gap-4">
           {data.entrypointBreakdown.map(e => (
-            <div key={e.name} className="bg-overlay border border-line rounded px-5 py-3">
+            <div key={e.name} className="bg-overlay border border-line rounded-sm px-5 py-3">
               <p className="microlabel">{e.name || 'unknown'}</p>
               <p className="mt-2 font-mono text-xl text-ink tabular-nums">{e.count}</p>
               <p className="text-xs text-ink-faint mt-0.5">sessions</p>

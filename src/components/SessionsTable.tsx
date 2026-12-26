@@ -124,9 +124,9 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               {/* w-full takes the spare width; max-w-0 stops long text widening the table */}
               <td className="py-3 px-4 w-full min-w-72 max-w-0">
                 <div className="flex items-baseline gap-2">
-                  {nested && <span className="flex-shrink-0 pl-1 font-mono text-ink-faint" aria-hidden="true">└</span>}
+                  {nested && <span className="shrink-0 pl-1 font-mono text-ink-faint" aria-hidden="true">└</span>}
                   {session.source === 'cowork' && (
-                    <span className="flex-shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded border bg-cowork/10 text-cowork border-cowork/25">
+                    <span className="shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded-sm border bg-cowork/10 text-cowork border-cowork/25">
                       Cowork
                     </span>
                   )}
@@ -150,7 +150,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
                       <button
                         onClick={() => toggle(session.filePath)}
                         aria-expanded={expanded.has(session.filePath)}
-                        className="flex-shrink-0 inline-flex items-center gap-1 tabular-nums text-ink-dim hover:text-ink transition-colors"
+                        className="shrink-0 inline-flex items-center gap-1 tabular-nums text-ink-dim hover:text-ink transition-colors"
                       >
                         <svg className={`w-3 h-3 text-ink-faint transition-transform ${expanded.has(session.filePath) ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -170,7 +170,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               <td className="py-3 px-3">
                 <div className="flex flex-wrap gap-1 min-w-28">
                   {(session.models.length > 0 ? session.models : [session.primaryModel]).map(m => (
-                    <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded border ${modelBadgeClass(m)}`}>
+                    <span key={m} className={`font-mono text-[11px] px-1.5 py-0.5 rounded-sm border ${modelBadgeClass(m)}`}>
                       {shortModelName(m)}
                     </span>
                   ))}
@@ -181,7 +181,7 @@ export default function SessionsTable({ sessions, showProject = true, basePath =
               </td>
               <td className="py-3 px-3">
                 {session.entrypoint && (
-                  <span className={`inline-block align-middle font-mono text-[11px] px-1.5 py-0.5 rounded border whitespace-nowrap ${appBadgeClass(session.entrypoint)}`}>
+                  <span className={`inline-block align-middle font-mono text-[11px] px-1.5 py-0.5 rounded-sm border whitespace-nowrap ${appBadgeClass(session.entrypoint)}`}>
                     {appLabel(session.entrypoint)}
                   </span>
                 )}

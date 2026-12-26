@@ -28,7 +28,7 @@ function TerminalBlock({
   const isLongOutput = (output?.length ?? 0) > 300
 
   return (
-    <div className="mt-2 bg-overlay border border-line rounded overflow-hidden font-mono text-xs">
+    <div className="mt-2 bg-overlay border border-line rounded-sm overflow-hidden font-mono text-xs">
       {/* header */}
       <div
         className="flex items-center gap-2 px-3 py-2 cursor-pointer select-none"

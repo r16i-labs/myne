@@ -250,7 +250,7 @@ export default function LeashMap({ points }: { points: LeashPoint[] }) {
 
         {hovered && hover && (
           <div
-            className="absolute z-10 pointer-events-none max-w-[280px] bg-overlay border border-line-strong rounded px-3 py-2 text-xs"
+            className="absolute z-10 pointer-events-none max-w-[280px] bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs"
             style={{
               left: Math.min(hover.x + 14, (wrapRef.current?.clientWidth ?? 0) - 290),
               top: hover.y + 14,
@@ -274,7 +274,7 @@ export default function LeashMap({ points }: { points: LeashPoint[] }) {
           <select
             value={project ?? ''}
             onChange={e => setPicked(e.target.value || null)}
-            className="w-full min-w-0 truncate bg-overlay border border-line rounded px-2 py-1.5 text-xs font-mono text-ink-dim hover:border-line-strong focus:border-line-strong focus:outline-none transition-colors"
+            className="w-full min-w-0 truncate bg-overlay border border-line rounded-sm px-2 py-1.5 text-xs font-mono text-ink-dim hover:border-line-strong focus:border-line-strong focus:outline-hidden transition-colors"
           >
             <option value="">All projects</option>
             {m.projects.map(([p, n]) => <option key={p} value={p}>{p} · {n}</option>)}
@@ -299,8 +299,8 @@ export default function LeashMap({ points }: { points: LeashPoint[] }) {
             <div key={q} className="grid grid-cols-[76px_1fr_32px] items-center gap-2 text-xs text-ink-dim">
               <span>{QUADRANTS[q].name}</span>
               <span className="grid gap-0.5">
-                <i className="block h-1 rounded-sm bg-ink-dim" style={{ width: `${Math.max(2, now * 100)}%` }} />
-                <i className="block h-1 rounded-sm bg-line-strong" style={{ width: `${Math.max(2, then * 100)}%` }} />
+                <i className="block h-1 rounded-xs bg-ink-dim" style={{ width: `${Math.max(2, now * 100)}%` }} />
+                <i className="block h-1 rounded-xs bg-line-strong" style={{ width: `${Math.max(2, then * 100)}%` }} />
               </span>
               <span className="text-right font-mono text-[11px] text-ink-faint tabular-nums">{Math.round(now * 100)}%</span>
             </div>

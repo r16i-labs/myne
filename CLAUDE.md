@@ -1,6 +1,6 @@
 # Myne — Codebase Guide for AI Agents
 
-Local dashboard for Claude Code, Cowork and Codex CLI session analytics. `npx myne` runs Next.js 15 and a read-only file endpoint on 127.0.0.1. The browser parses the data. The hosted site serves the landing page without the local server.
+Local dashboard for Claude Code, Cowork and Codex CLI session analytics. `npx myne` runs Next.js 16 and a read-only file endpoint on 127.0.0.1. The browser parses the data. The hosted site serves the landing page without the local server.
 
 ---
 
@@ -11,7 +11,7 @@ The UI follows the "instrument ledger" design system documented in **DESIGN.md**
 
 - Color tokens: `:root` block in `src/app/globals.css` (RGB channel triplets)
 - Tailwind semantic names (`bg-canvas`, `text-ink-dim`, `border-line`, accents
-  `claude`/`codex`/`cowork`/`ok`/`warn`/`danger`/`info`): `tailwind.config.ts`
+  `claude`/`codex`/`cowork`/`ok`/`warn`/`danger`/`info`): `tailwind.config.mjs`
 - Fonts (IBM Plex Sans/Mono, Instrument Serif): `src/app/layout.tsx` via next/font
 - Recharts palette: `src/lib/theme.ts`
 
@@ -30,7 +30,7 @@ npm start        # node bin/myne.js
 npm test         # node --test bin/
 ```
 
-Use Node 18.18+ and a modern browser. Pass `--no-open` to skip launching the browser or `--port <n>` to override PORT and the default 6963. With a PostHog key in the build, page views and agent totals are enabled by default. Set `MYNE_TELEMETRY=0` (also `off` or `false`) or `DO_NOT_TRACK=1` at launch to opt out.
+Use Node 20.9+ and a modern browser. Pass `--no-open` to skip launching the browser or `--port <n>` to override PORT and the default 6963. With a PostHog key in the build, page views and agent totals are enabled by default. Set `MYNE_TELEMETRY=0` (also `off` or `false`) or `DO_NOT_TRACK=1` at launch to opt out.
 
 ---
 
@@ -105,7 +105,7 @@ There are no server components under `/claude` or `/codex`. Every page reads fro
 
 ### Params in dynamic routes
 
-Next.js 15 makes `params` a Promise. Use `React.use()` to unwrap:
+Next.js 15 and later make `params` a Promise. Use `React.use()` to unwrap:
 
 ```tsx
 'use client'
@@ -255,7 +255,7 @@ Typical total for a moderate user: 3–6 MB. Session detail entries are transien
 - **Packaging** — ship the normal Next build and `next.config.mjs`. A TypeScript config would require a dev dependency at startup.
 - **File access** — allow only Claude `projects/**` and `sessions/*.json`, Codex `state_5.sqlite`, `sessions/**` and `archived_sessions/**`, and the first macOS `~/Library/Application Support/Claude*/local-agent-mode-sessions` tree. Validate both requested and resolved paths. Skip symlinks in listings.
 - **Tailwind JIT purging** — never interpolate class names from variables. See the pattern section above.
-- **`use(params)` for dynamic routes** — Next.js 15 requires `React.use()` to unwrap async params in client components. Do not `await params`.
+- **`use(params)` for dynamic routes** — Next.js 15 and later require `React.use()` to unwrap async params in client components. Do not `await params`.
 - **Codex `rollout_path`** — stored as an absolute path in SQLite, written by Codex. `absToRelSegments()` in `fs-access.ts` converts it to segments relative to the root. Will not resolve if the root name doesn't match the path.
 - **HourlyActivityChart order** — hours run 6am→5am (not 0→23). `HOUR_ORDER = Array.from({length:24}, (_,i) => (i+6)%24)`
 - **sql.js WASM path** — `sql-wasm.wasm` must be in `public/`. The `prepare` script in `package.json` copies it from `node_modules/sql.js/dist/`. If it's missing after a fresh install, run `npm install` again.

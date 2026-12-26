@@ -16,7 +16,7 @@ const CustomTooltip = ({ active, payload }: {
   if (!active || !payload?.length) return null
   const item = payload[0]
   return (
-    <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+    <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
       <p className="text-ink">{item.name}</p>
       <p className="text-ink-faint tabular-nums">{item.value} sessions</p>
       <p className="text-ink-faint tabular-nums">{formatNumber(item.payload.outputTokens)} output tokens</p>
@@ -32,7 +32,7 @@ export default function ModelChart({ data }: ModelChartProps) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <div className="h-64 bg-overlay/40 rounded animate-pulse" />
+    return <div className="h-64 bg-overlay/40 rounded-sm animate-pulse" />
   }
 
   // Merge model versions that share a display name (e.g. claude-opus-4-8 and
@@ -69,7 +69,7 @@ export default function ModelChart({ data }: ModelChartProps) {
           ))}
         </Pie>
         <Tooltip content={<CustomTooltip />} />
-        <Legend
+        <Legend itemSorter={null}
           iconType="circle"
           iconSize={8}
           wrapperStyle={{ fontSize: 11, color: chart.axis, fontFamily: 'var(--font-mono)' }}

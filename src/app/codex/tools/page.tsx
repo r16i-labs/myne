@@ -34,7 +34,7 @@ function TopToolsChart({ tools }: { tools: ToolEntry[] }) {
             if (!active || !payload?.length) return null
             const d = payload[0].payload as ToolEntry
             return (
-              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+              <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                 <p className="text-ink">{d.name}</p>
                 <p className="text-ink-dim tabular-nums">{d.totalCalls.toLocaleString()} calls</p>
                 <p style={{ color: toolColor(d.isMcp) }} className="mt-0.5">
@@ -85,7 +85,7 @@ export default function CodexToolsPage() {
         ].map(s => (
           <div key={s.label} className="card p-5">
             <div className="flex items-center gap-2">
-              {s.color && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: s.color }} />}
+              {s.color && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />}
               <p className="microlabel">{s.label}</p>
             </div>
             <p className="mt-3 font-mono text-2xl text-ink tabular-nums leading-none truncate">{s.value}</p>
@@ -115,7 +115,7 @@ export default function CodexToolsPage() {
         </div>
       )}
 
-      <div className="flex items-center border border-line rounded overflow-hidden mb-4 w-fit">
+      <div className="flex items-center border border-line rounded-sm overflow-hidden mb-4 w-fit">
         {([
           { id: 'all',    label: `All (${data.tools.length})` },
           { id: 'native', label: `Native (${nativeTools.length})` },
@@ -156,12 +156,12 @@ export default function CodexToolsPage() {
                 <tr key={tool.name} className="hover:bg-overlay/60 transition-colors">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                       <span className="text-sm font-mono text-ink">{tool.name}</span>
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded border"
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm border"
                       style={{ backgroundColor: `${color}1a`, color, borderColor: `${color}40` }}>
                       {tool.isMcp ? 'MCP' : 'native'}
                     </span>

@@ -58,7 +58,7 @@ export default function CodexActivityChart({ data }: Props) {
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null
             return (
-              <div className="bg-overlay border border-line-strong rounded px-3 py-2 text-xs font-mono">
+              <div className="bg-overlay border border-line-strong rounded-sm px-3 py-2 text-xs font-mono">
                 <p className="text-ink-faint mb-1">{label}</p>
                 {payload.map(p => (
                   <p key={p.name} className="text-ink tabular-nums">

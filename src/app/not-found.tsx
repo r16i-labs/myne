@@ -10,7 +10,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 border border-line-strong bg-overlay hover:border-ink-faint px-4 py-2 rounded text-sm text-ink transition-colors"
+        className="inline-flex items-center gap-2 border border-line-strong bg-overlay hover:border-ink-faint px-4 py-2 rounded-sm text-sm text-ink transition-colors"
       >
         <svg className="w-4 h-4 text-ink-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
